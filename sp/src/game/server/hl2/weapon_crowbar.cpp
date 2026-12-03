@@ -79,10 +79,10 @@ float CWeaponCrowbar::GetRange( void )
 //-----------------------------------------------------------------------------
 // Purpose:
 //-----------------------------------------------------------------------------
-float CWeaponCrowbar::GetFireRate( void )		
+/*float CWeaponCrowbar::GetFireRate( void )		
 {	
 	return	sk_crowbar_refire.GetFloat();
-}
+}*/
 //-----------------------------------------------------------------------------
 // Purpose: Add in a view kick for this weapon
 //-----------------------------------------------------------------------------

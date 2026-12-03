@@ -1766,6 +1766,9 @@
     <ClInclude Include="..\..\game\shared\hl2r\hl2r_utils.h">
       <Filter>Source Files\HL2 DLL\HL2R</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\game\shared\hl2r\weapon_parameter.h">
+      <Filter>Source Files\HL2 DLL\HL2R</Filter>
+    </ClInclude>
     <ClInclude Include="hl2\grenade_beam.h">
       <Filter>Source Files\HL2 DLL\unused</Filter>
     </ClInclude>
@@ -3349,19 +3352,7 @@
     <ClCompile Include="..\..\game\shared\hl2r\hl2r_utils.cpp">
       <Filter>Source Files\HL2 DLL\HL2R</Filter>
     </ClCompile>
-    <ClCompile Include="hl2r\weapon_ar1.cpp">
-      <Filter>Source Files\HL2 DLL\HL2R</Filter>
-    </ClCompile>
-    <ClCompile Include="hl2r\weapon_cshotgun.cpp">
-      <Filter>Source Files\HL2 DLL\HL2R</Filter>
-    </ClCompile>
-    <ClCompile Include="hl2r\weapon_hmg.cpp">
-      <Filter>Source Files\HL2 DLL\HL2R</Filter>
-    </ClCompile>
-    <ClCompile Include="hl2r\weapon_oicw.cpp">
-      <Filter>Source Files\HL2 DLL\HL2R</Filter>
-    </ClCompile>
-    <ClCompile Include="hl2r\weapon_sniperrifle.cpp">
+    <ClCompile Include="..\..\game\shared\hl2r\weapon_parameter.cpp">
       <Filter>Source Files\HL2 DLL\HL2R</Filter>
     </ClCompile>
     <ClCompile Include="hl2\grenade_beam.cpp">

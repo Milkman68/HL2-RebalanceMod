@@ -375,8 +375,12 @@ public:
 
 public:
 
-	virtual	Vector		GetAttackSpread( CBaseCombatWeapon *pWeapon, CBaseEntity *pTarget = NULL );
-	virtual	float		GetSpreadBias(  CBaseCombatWeapon *pWeapon, CBaseEntity *pTarget );
+	virtual	Vector		GetAttackSpread( bool bSecondaryAttack, CBaseCombatWeapon *pWeapon, CBaseEntity *pTarget = NULL );
+	virtual	Vector		GetAttackSpread( CBaseCombatWeapon *pWeapon, CBaseEntity *pTarget = NULL ) { return GetAttackSpread( false, pWeapon, pTarget ); }
+
+	virtual	float		GetSpreadBias( bool bSecondaryAttack, CBaseCombatWeapon *pWeapon, CBaseEntity *pTarget );
+	virtual	float		GetSpreadBias( CBaseCombatWeapon *pWeapon, CBaseEntity *pTarget = NULL ) { return GetSpreadBias( false, pWeapon, pTarget ); }
+
 	virtual void		DoMuzzleFlash();
 
 	// Interactions

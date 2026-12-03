@@ -33,6 +33,7 @@ public:
 	DECLARE_NETWORKCLASS();
 	DECLARE_PREDICTABLE();
 
+	virtual bool	UseStagedAttackSystem( void ) { return true; }
 	virtual bool	WeaponShouldBeLowered( void );
 
 			bool	CanLower();
@@ -52,6 +53,8 @@ public:
 	virtual const	WeaponProficiencyInfo_t *GetProficiencyValues();
 	static const	WeaponProficiencyInfo_t *GetDefaultProficiencyValues();
 #endif
+	virtual void	FirePrimaryAttack( void );
+	virtual void	FireSecondaryAttack( void );
 	virtual void	ItemHolsterFrame( void );
 
 	int				m_iPrimaryAttacks;		// # of primary attacks performed with this weapon

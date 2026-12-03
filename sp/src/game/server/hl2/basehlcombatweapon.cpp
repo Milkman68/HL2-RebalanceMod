@@ -37,6 +37,24 @@ CHLMachineGun::CHLMachineGun( void )
 {
 }
 
+void CHLMachineGun::PostFirePrimaryShot( void )
+{
+	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
+	if (!pPlayer)
+		return;
+
+	BaseClass::PostFirePrimaryShot();
+
+	// Number of consecutive CHLMachineGun shots fired
+	m_nShotsFired++;
+
+	// Register a muzzleflash for the AI
+	pPlayer->SetMuzzleFlashTime( gpGlobals->curtime + 0.5 );
+	CSoundEnt::InsertSound( SOUND_COMBAT, GetAbsOrigin(), SOUNDENT_VOLUME_MACHINEGUN, 0.2, pPlayer );
+}
+
+/*
+/*
 const Vector &CHLMachineGun::GetBulletSpread( void )
 {
 	static Vector cone = VECTOR_CONE_3DEGREES;
@@ -65,8 +83,8 @@ void CHLMachineGun::PrimaryAttack( void )
 
 	// To make the firing framerate independent, we may have to fire more than one bullet here on low-framerate systems, 
 	// especially if the weapon we're firing has a really fast rate of fire.
-	int iBulletsToFire = 0;
-	float fireRate = GetFireRate();
+/*	int iBulletsToFire = 0;
+	float fireRate = GetFireRate(WPNDATA_FIRERATE_1);
 
 	// MUST call sound before removing a round from the clip of a CHLMachineGun
 	while ( m_flNextPrimaryAttack <= gpGlobals->curtime )
@@ -84,12 +102,16 @@ void CHLMachineGun::PrimaryAttack( void )
 		m_iClip1 -= iBulletsToFire;
 	} 
 
+	m_flNextPrimaryAttack = m_flNextPrimaryAttack + GetFireRate(WPNDATA_FIRERATE_1);
+	WeaponSound(SINGLE, gpGlobals->curtime + GetFireRate(WPNDATA_FIRERATE_1) );
+	m_iClip1 -= 1;
+
 	m_iPrimaryAttacks++;
 	gamestats->Event_WeaponFired( pPlayer, true, GetClassname() );
 
 	// Fire the bullets
 	FireBulletsInfo_t info;
-	info.m_iShots = iBulletsToFire;
+	info.m_iShots = GetShotCount(WPNDATA_SHOTCOUNT_1);
 	info.m_vecSrc = pPlayer->Weapon_ShootPosition( );
 	info.m_vecDirShooting = pPlayer->GetAutoaimVector( AUTOAIM_SCALE_DEFAULT );
 	info.m_vecSpread = pPlayer->GetAttackSpread( this );
@@ -115,7 +137,7 @@ void CHLMachineGun::PrimaryAttack( void )
 	// Register a muzzleflash for the AI
 	pPlayer->SetMuzzleFlashTime( gpGlobals->curtime + 0.5 );
 }
-
+*/
 //-----------------------------------------------------------------------------
 // Purpose: 
 // Input  : &info - 
@@ -224,13 +246,13 @@ int CHLMachineGun::WeaponSoundRealtime( WeaponSound_t shoot_type )
 	if (m_flNextSoundTime < gpGlobals->curtime + dt)
 	{
 		WeaponSound( SINGLE_NPC, m_flNextSoundTime );
-		m_flNextSoundTime += GetFireRate();
+		m_flNextSoundTime += GetNpcFireRate();
 		numBullets++;
 	}
 	if (m_flNextSoundTime < gpGlobals->curtime + dt)
 	{
 		WeaponSound( SINGLE_NPC, m_flNextSoundTime );
-		m_flNextSoundTime += GetFireRate();
+		m_flNextSoundTime += GetNpcFireRate();
 		numBullets++;
 	}
 
@@ -271,12 +293,12 @@ BEGIN_DATADESC( CHLSelectFireMachineGun )
 	DEFINE_FIELD( m_iFireMode,		FIELD_INTEGER ),
 	
 	// Function pinters
-	DEFINE_FUNCTION( BurstThink ),
+//	DEFINE_FUNCTION( BurstThink ),
 
 END_DATADESC()
 
-
-
+/*
+/*
 float CHLSelectFireMachineGun::GetBurstCycleRate( void )
 {
 	// this is the time it takes to fire an entire 
@@ -284,7 +306,7 @@ float CHLSelectFireMachineGun::GetBurstCycleRate( void )
 	// to have between bursts.
 	return 0.3f;
 }
-
+/*
 float CHLSelectFireMachineGun::GetFireRate( void )
 {
 	switch( m_iFireMode )
@@ -335,6 +357,9 @@ void CHLSelectFireMachineGun::PrimaryAttack( void )
 	{
 		return;
 	}
+
+	m_iFireMode = GetShotCount(WPNDATA_SHOTCOUNT_3) ? FIREMODE_3RNDBURST : FIREMODE_FULLAUTO;
+
 	switch( m_iFireMode )
 	{
 	case FIREMODE_FULLAUTO:
@@ -346,17 +371,17 @@ void CHLSelectFireMachineGun::PrimaryAttack( void )
 	case FIREMODE_3RNDBURST:
 		if ( m_iBurstSize < 1)
 		{
-			m_iBurstSize = GetBurstSize();
+			m_iBurstSize = GetShotCount(WPNDATA_SHOTCOUNT_3);
 			
-			m_flNextPrimaryAttack = gpGlobals->curtime + GetBurstCycleRate();
-			m_flNextSecondaryAttack = gpGlobals->curtime + GetBurstCycleRate();
+			m_flNextPrimaryAttack = gpGlobals->curtime + GetFireRate(WPNDATA_FIRERATE_2);
+			m_flNextSecondaryAttack = gpGlobals->curtime + GetFireRate(WPNDATA_FIRERATE_2);
 			
 			// Call the think function directly so that the first round gets fired immediately.
 			BurstThink();
 			SetThink( &CHLSelectFireMachineGun::BurstThink );
 
 			// Pick up the rest of the burst through the think function.
-			SetNextThink( gpGlobals->curtime + GetFireRate() );
+			SetNextThink( gpGlobals->curtime + GetFireRate(WPNDATA_FIRERATE_1) );
 			break;
 		}
 	}
@@ -430,8 +455,8 @@ void CHLSelectFireMachineGun::BurstThink( void )
 
 	// To make the firing framerate independent, we may have to fire more than one bullet here on low-framerate systems, 
 	// especially if the weapon we're firing has a really fast rate of fire.
-	int iBulletsToFire = 0;
-	float fireRate = GetFireRate();
+/*	int iBulletsToFire = 0;
+	float fireRate = GetFireRate(WPNDATA_FIRERATE_1);
 	float nextshottime = gpGlobals->curtime;
 
 	// MUST call sound before removing a round from the clip of a CHLMachineGun
@@ -456,10 +481,12 @@ void CHLSelectFireMachineGun::BurstThink( void )
 	gamestats->Event_WeaponFired( pPlayer, true, GetClassname() );
 	
 	Vector vecSpread = pPlayer->GetAttackSpread( this );
+	WeaponSound(SINGLE, gpGlobals->curtime + GetFireRate(WPNDATA_FIRERATE_1) );
+	m_iClip1 -= 1;
 
 	// Fire the bullets
 	FireBulletsInfo_t info;
-	info.m_iShots = iBulletsToFire;
+	info.m_iShots = GetShotCount(WPNDATA_SHOTCOUNT_1);
 	info.m_vecSrc = pPlayer->Weapon_ShootPosition( );
 	info.m_vecDirShooting = pPlayer->GetAutoaimVector( AUTOAIM_SCALE_DEFAULT );
 	info.m_vecSpread = RandomVector( -vecSpread.x, vecSpread.x );;
@@ -497,7 +524,7 @@ void CHLSelectFireMachineGun::BurstThink( void )
 		return;
 	}
 
-	SetNextThink( gpGlobals->curtime + GetFireRate() );
+	SetNextThink( gpGlobals->curtime + GetFireRate(WPNDATA_FIRERATE_1) );
 }
 
 //-----------------------------------------------------------------------------
@@ -505,7 +532,7 @@ void CHLSelectFireMachineGun::BurstThink( void )
 //
 //
 //-----------------------------------------------------------------------------
-void CHLSelectFireMachineGun::WeaponSound( WeaponSound_t shoot_type, float soundtime /*= 0.0f*/ )
+void CHLSelectFireMachineGun::WeaponSound( WeaponSound_t shoot_type, float soundtime /*= 0.0f )
 {
 	if (shoot_type == SINGLE)
 	{
@@ -516,13 +543,13 @@ void CHLSelectFireMachineGun::WeaponSound( WeaponSound_t shoot_type, float sound
 			break;
 
 		case FIREMODE_3RNDBURST:
-/* 			if( m_iBurstSize == GetBurstSize() && m_iClip1 >= m_iBurstSize )
+ 			if( m_iBurstSize == GetBurstSize() && m_iClip1 >= m_iBurstSize )
 			{
 				// First round of a burst, and enough bullets remaining in the clip to fire the whole burst
 				BaseClass::WeaponSound( SINGLE, soundtime );
 			}
 			else if( m_iClip1 < m_iBurstSize )
-			{ */
+			{ 
 				// Not enough rounds remaining in the magazine to fire a burst, so play the gunshot
 				// sounds individually as each round is fired.
 				BaseClass::WeaponSound( SINGLE );
@@ -535,7 +562,7 @@ void CHLSelectFireMachineGun::WeaponSound( WeaponSound_t shoot_type, float sound
 
 	BaseClass::WeaponSound( shoot_type, soundtime );
 }
-
+*/
 // BUGBUG: These need to be rethought
 //-----------------------------------------------------------------------------
 int CHLSelectFireMachineGun::WeaponRangeAttack1Condition( float flDot, float flDist )

@@ -55,8 +55,13 @@ public:
 	void	ItemPostFrame( void );
 	void	ItemPreFrame( void );
 	void	ItemBusyFrame( void );
-	void	PrimaryAttack( void );
-	void	SecondaryAttack( void );
+
+	void	PostFirePrimaryShot( void );
+	void	PostFireSecondaryShot( void );
+
+	bool	SecondaryUsesPrimaryAmmo( void ) { return true; }
+	WeaponSound_t GetSecondaryWeaponSound( void ) { return SINGLE; }
+
 	bool	Reload();
 	void	AddViewKick( void );
 	void	DryFire( void );
@@ -66,7 +71,8 @@ public:
 
 	int		CapabilitiesGet( void ) { return bits_CAP_WEAPON_RANGE_ATTACK1; }
 	Activity	GetPrimaryAttackActivity( void );
-
+	Activity	GetSecondaryAttackActivity( void );
+	/*
 	virtual const Vector& GetBulletSpread( void )
 	{		
 		// Handle NPCs first
@@ -80,23 +86,22 @@ public:
 		cone = VECTOR_CONE_1DEGREES;
 		return cone;
 	}
-	
+	*/
 #ifndef USE_NEW_PROFICIENCY_SYSTEM
 	virtual int		GetMinBurst(){ return 2;}
 	virtual int		GetMaxBurst(){ return 4;}
 	virtual float	GetMinRestTime(){ return 0.6; };
 	virtual float	GetMaxRestTime(){ return 1.0; };
 #endif
-
+	/*
 	virtual float GetFireRate( void ) 
 	{
 		return 0.17f; 
 	}
-
+	*/
 	DECLARE_ACTTABLE();
 
 private:
-	float	m_flSoonestPrimaryAttack;
 	float	m_flLastAttackTime;
 
 	float	m_flAccuracyPenalty;
@@ -115,7 +120,6 @@ PRECACHE_WEAPON_REGISTER( weapon_pistol );
 
 BEGIN_DATADESC( CWeaponPistol )
 
-	DEFINE_FIELD( m_flSoonestPrimaryAttack, FIELD_TIME ),
 	DEFINE_FIELD( m_flLastAttackTime,		FIELD_TIME ),
 	DEFINE_FIELD( m_flAccuracyPenalty,		FIELD_FLOAT ),
 	DEFINE_FIELD( m_flAccuracyPenaltyDecayTime,		FIELD_FLOAT ),
@@ -150,7 +154,6 @@ IMPLEMENT_ACTTABLE( CWeaponPistol );
 //-----------------------------------------------------------------------------
 CWeaponPistol::CWeaponPistol( void )
 {
-	m_flSoonestPrimaryAttack = gpGlobals->curtime;
 	m_flAccuracyPenalty = 0.0f;
 
 	m_fMinRange1		= 0;
@@ -190,7 +193,7 @@ void CWeaponPistol::Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCh
 			CSoundEnt::InsertSound( SOUND_COMBAT|SOUND_CONTEXT_GUNFIRE, pOperator->GetAbsOrigin(), SOUNDENT_VOLUME_PISTOL, 0.2, pOperator, SOUNDENT_CHANNEL_WEAPON, pOperator->GetEnemy() );
 
 			WeaponSound( SINGLE_NPC );
-			pOperator->FireBullets( 1, vecShootOrigin, vecShootDir, VECTOR_CONE_PRECALCULATED, MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 1 );
+			pOperator->FireBullets( GetNpcBulletCount(), vecShootOrigin, vecShootDir, GetNpcBulletSpread(), MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 1 );
 			pOperator->DoMuzzleFlash();
 			m_iClip1 = m_iClip1 - 1;
 		}
@@ -208,8 +211,6 @@ void CWeaponPistol::DryFire( void )
 {
 	WeaponSound( EMPTY );
 	SendWeaponAnim( ACT_VM_DRYFIRE );
-	
-	m_flSoonestPrimaryAttack	= gpGlobals->curtime + PISTOL_FASTEST_DRY_REFIRE_TIME;
 
 	m_flNextPrimaryAttack		= gpGlobals->curtime + SequenceDuration();
 	m_flNextSecondaryAttack		= gpGlobals->curtime + SequenceDuration();
@@ -218,36 +219,26 @@ void CWeaponPistol::DryFire( void )
 //-----------------------------------------------------------------------------
 // Purpose:
 //-----------------------------------------------------------------------------
-void CWeaponPistol::PrimaryAttack( void )
+void CWeaponPistol::PostFirePrimaryShot( void )
 {
 	CBasePlayer *pOwner = ToBasePlayer( GetOwner() );
-
 	if ( pOwner == NULL )
 	    return;
-	
-	if (( pOwner->m_nButtons & IN_ATTACK ) && ( pOwner->m_nButtons & IN_ATTACK2 ))
-		return;
 
-	m_flLastAttackTime = gpGlobals->curtime;
-	m_flSoonestPrimaryAttack = gpGlobals->curtime + PISTOL_FASTEST_REFIRE_TIME;
-	CSoundEnt::InsertSound( SOUND_COMBAT, GetAbsOrigin(), SOUNDENT_VOLUME_PISTOL, 0.1, GetOwner() );
+	BaseClass::PostFirePrimaryShot();
 
 	m_nFireMode = FIREMODE_SEMI;
 
-	BaseClass::PrimaryAttack();
-	m_flNextSecondaryAttack = gpGlobals->curtime + GetFireRate();
+	m_flLastAttackTime = gpGlobals->curtime;
+	CSoundEnt::InsertSound( SOUND_COMBAT, GetAbsOrigin(), SOUNDENT_VOLUME_PISTOL, 0.1, GetOwner() );
 
-	// Add an accuracy penalty which can move past our maximum penalty time if we're really spastic
 	m_flAccuracyPenalty += (PISTOL_ACCURACY_SHOT_PENALTY_PRIMARY * 0.75);
 	m_flAccuracyPenaltyDecayTime = gpGlobals->curtime + PISTOL_ACCURACY_DECAY_TIME_PRIMARY;
-
-	m_iPrimaryAttacks++;
-	gamestats->Event_WeaponFired( pOwner, true, GetClassname() );
 }
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
-void CWeaponPistol::SecondaryAttack( void )
+void CWeaponPistol::PostFireSecondaryShot( void )
 {
 	if ( !sk_pistol_can_secondary_attack.GetBool() )
 		return;
@@ -255,59 +246,15 @@ void CWeaponPistol::SecondaryAttack( void )
 	CBasePlayer *pOwner = ToBasePlayer( GetOwner() );
 	if ( pOwner == NULL )
 	    return;
-	
-	if (( pOwner->m_nButtons & IN_ATTACK ) && ( pOwner->m_nButtons & IN_ATTACK2 ))
-		return;
-
-	m_flNextSecondaryAttack = gpGlobals->curtime + 0.1;
-	m_flNextPrimaryAttack = gpGlobals->curtime + 0.1;
-
-	CSoundEnt::InsertSound( SOUND_COMBAT, GetAbsOrigin(), SOUNDENT_VOLUME_PISTOL, 0.1, GetOwner() );
 
 	m_nFireMode = FIREMODE_FULLAUTO;
 
-	if ( !m_iClip1 ) 
-		return;
-
-	pOwner->DoMuzzleFlash();
-
-	SendWeaponAnim( GetPrimaryAttackActivity() );
-
-	// player "shoot" animation
-	pOwner->SetAnimation( PLAYER_ATTACK1 );
-
-	FireBulletsInfo_t info;
-	info.m_vecSrc	 = pOwner->Weapon_ShootPosition( );
-	info.m_vecDirShooting = pOwner->GetAutoaimVector( AUTOAIM_SCALE_DEFAULT ); 
-	info.m_iShots	= 1;
-	info.m_flDistance = MAX_TRACE_LENGTH;
-	info.m_iAmmoType = m_iPrimaryAmmoType[INDEX_BASE];
-	info.m_iTracerFreq = hl2r_bullet_tracer_freq.GetInt();
-	info.m_vecSpread = pOwner->GetAttackSpread( this );
-
-	WeaponSound(SINGLE, 0);
-	m_flNextPrimaryAttack = m_flNextPrimaryAttack + GetFireRate();
-
-	m_iClip1 -= 1;
-
-	// Fire the bullets
-	pOwner->FireBullets( info );
-
-	if (!m_iClip1 && pOwner->GetAmmoCount(m_iPrimaryAmmoType[INDEX_CARRY]) <= 0)
-	{
-		// HEV suit - indicate out of ammo condition
-		pOwner->SetSuitUpdate("!HEV_AMO0", FALSE, 0); 
-	}
-
-	//Add our view kick in
-	AddViewKick();
+	m_flLastAttackTime = gpGlobals->curtime;
+	CSoundEnt::InsertSound( SOUND_COMBAT, GetAbsOrigin(), SOUNDENT_VOLUME_PISTOL, 0.1, GetOwner() );
 
 	// Add an accuracy penalty which can move past our maximum penalty time if we're really spastic
 	m_flAccuracyPenalty += (PISTOL_ACCURACY_SHOT_PENALTY_PRIMARY * 0.75);
 	m_flAccuracyPenaltyDecayTime = gpGlobals->curtime + PISTOL_ACCURACY_DECAY_TIME_PRIMARY;
-
-	m_iPrimaryAttacks++;
-	gamestats->Event_WeaponFired( pOwner, true, GetClassname() );
 }
 //-----------------------------------------------------------------------------
 // Purpose: 
@@ -315,7 +262,7 @@ void CWeaponPistol::SecondaryAttack( void )
 bool CWeaponPistol::Reload()
 {
 	m_flAccuracyPenalty = 0.0f;
-	WeaponSound(RELOAD);
+//	WeaponSound(RELOAD);
 
 	return BaseClass::Reload();
 }
@@ -368,15 +315,18 @@ void CWeaponPistol::ItemBusyFrame( void )
 void CWeaponPistol::ItemPostFrame( void )
 {
 	CBasePlayer *pOwner = ToBasePlayer( GetOwner() );
-
 	if ( pOwner == NULL )
-	{
-		BaseClass::ItemPostFrame();
 		return;
+
+	if ( (pOwner->m_nButtons & IN_ATTACK) && m_flNextPrimaryAttack < gpGlobals->curtime && m_iClip1 <= 0 && !m_bInReload )
+	{
+		if (!m_bFireOnEmpty)
+			DryFire();
+
+		HandleFireOnEmpty();
 	}
 
-	if ( ( ( pOwner->m_nButtons & IN_ATTACK ) || ( pOwner->m_nButtons & IN_ATTACK2 ) ) 
-	&& m_flNextPrimaryAttack < gpGlobals->curtime && m_iClip1 <= 0 && !m_bInReload )
+	if ( (pOwner->m_nButtons & IN_ATTACK2) && m_flNextSecondaryAttack < gpGlobals->curtime && m_iClip1 <= 0 && !m_bInReload )
 	{
 		if (!m_bFireOnEmpty)
 			DryFire();
@@ -385,15 +335,6 @@ void CWeaponPistol::ItemPostFrame( void )
 	}
 
 	BaseClass::ItemPostFrame();
-
-	if ( m_bInReload )
-		return;
-	
-	//Allow a refire as fast as the player can click
-	if ( ( ( pOwner->m_nButtons & IN_ATTACK ) == false ) && m_iClip1 > 0 && ( m_flSoonestPrimaryAttack < gpGlobals->curtime ) )
-	{
-		m_flNextPrimaryAttack = gpGlobals->curtime - 0.1f;
-	}
 }
 
 //-----------------------------------------------------------------------------
@@ -411,6 +352,14 @@ Activity CWeaponPistol::GetPrimaryAttackActivity( void )
 	if ( m_nNumShotsFired < 10 )
 		return ACT_VM_RECOIL2;
 */
+	return ACT_VM_RECOIL3;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: 
+//-----------------------------------------------------------------------------
+Activity CWeaponPistol::GetSecondaryAttackActivity( void )
+{
 	return ACT_VM_RECOIL3;
 }
 

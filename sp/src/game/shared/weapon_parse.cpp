@@ -342,7 +342,7 @@ struct NpcSpreadInfo_t
 	float	spreadscale;
 	float	bias;
 };
-
+/*
 static NpcSpreadInfo_t g_NpcSpreadInfo[NPCSPREAD_PERFECT + 1] =
 {
 	{ 3.0f,		0.75f	}, //	[poor]
@@ -376,7 +376,7 @@ NpcSpreadInfo_t GetNpcSpreadInfo(const char* name)
 	Warning("Attempted to get npc spread type (%s) but it does not exist!\n", name);
 	return { 0.0, 0.0 };
 }
-
+*/
 //-----------------------------------------------------------------------------
 // Example of a standard shotregulator block:
 //-----------------------------------------------------------------------------
@@ -537,14 +537,12 @@ void ParseKeySection( ProficiencyTable_t *table, ProficiencyTableIndex_t *index,
 	{
 		// Convert the shotregulator valuetype to a proficiency valuetype
 		index->valuetype = PROF_SPREAD_SCALE;
-		float spreadscale = GetNpcSpreadInfo(pToken).spreadscale;
+		table->SetValue(index, V_atof(pToken));
 
-		table->SetValue(index, spreadscale);
+		pToken = strtok(NULL, " \t");
 
 		index->valuetype = PROF_SPREAD_BIAS_SCALE;
-
-		float spreadbias = GetNpcSpreadInfo(pToken).bias;
-		table->SetValue(index, spreadbias);
+		table->SetValue(index, V_atof(pToken));
 		return;
 	}
 
@@ -552,132 +550,204 @@ void ParseKeySection( ProficiencyTable_t *table, ProficiencyTableIndex_t *index,
 }
 #endif
 
-enum eMultiVarTypes
-{
-	TYPE_INT = 0,
-	TYPE_FLOAT,
-	TYPE_VECTOR,
-	TYPE_VIEWPUNCHIMPULSE,
-};
+//-----------------------------------------------------------------------------
+// WeaponValues
+//-----------------------------------------------------------------------------
 
-//-----------------------------------------------------------------------------
-// New Weaponscript variables:
-//-----------------------------------------------------------------------------
-char *VarArgsSimple( PRINTF_FORMAT_STRING const char *format, ... )
+float ReadTokenValue( const char *ptoken )
 {
-#ifdef CLIENT_DLL
-	return VarArgs(format);
-#else
-	return UTIL_VarArgs(format);
-#endif
+	if ( !Q_stricmp(ptoken, "true" ) )
+		return 1.0f;
+	else if ( !Q_stricmp(ptoken, "false" ) )
+		return 0.0f;
+
+	return atof(ptoken);
 }
 
-void ParseMultiVariable( KeyValues *pKeyValuesData, eMultiVarTypes type, int size, void *pVariable, const char *pVariableName )
+#define GetParameterPtr(type) ((type*)param->ptr)
+void ParseWeaponValueKey( KeyValues *pValueKey, WeaponParameter_t *param, int index )
 {
-	switch( type )
+	Assert(param->ptr != nullptr);
+
+	if ( param->type == TYPE_BOOL )
 	{
-	case TYPE_INT:
+		GetParameterPtr(bool)[index] = !Q_stricmp(pValueKey->GetString(), "true");
+	}
+	else if ( param->type == TYPE_INT )
+	{
+		GetParameterPtr(int)[index] = pValueKey->GetInt();
+	}
+	else if ( param->type == TYPE_FLOAT )
+	{
+		GetParameterPtr(float)[index] = pValueKey->GetFloat();
+	}
+	else if ( param->type == TYPE_VECTOR2 )
+	{
+		char szKeyString[MAX_WEAPON_STRING];
+		strcpy(szKeyString, pValueKey->GetString() );
+
+		int tokenindex = 0;
+		for(char* pszToken = strtok(szKeyString," \t"); pszToken != NULL; pszToken = strtok(NULL," \t"))
 		{
-			int *variable = (int *)pVariable;
-			for ( int i = 0; i < size; i++ )
-				variable[i] = pKeyValuesData->GetInt( VarArgsSimple("%s%i", pVariableName, i), -1 );
-		}
-		break;
+			if(tokenindex == 0) // X
+				GetParameterPtr(Vector2D)[index].x = ReadTokenValue(pszToken);
+			if(tokenindex == 1) // Y
+				GetParameterPtr(Vector2D)[index].y = ReadTokenValue(pszToken);
 
-	case TYPE_FLOAT:
+			tokenindex++;
+		}
+	}
+	else if ( param->type == TYPE_VECTOR3 )
+	{
+		char szKeyString[MAX_WEAPON_STRING];
+		strcpy(szKeyString, pValueKey->GetString() );
+
+		int tokenindex = 0;
+		for(char* pszToken = strtok(szKeyString," \t"); pszToken != NULL; pszToken = strtok(NULL," \t"))
 		{
-			float *variable = (float *)pVariable;
-			for ( int i = 0; i < size; i++ )
-				variable[i] = pKeyValuesData->GetFloat( VarArgsSimple("%s%i", pVariableName, i), -1 );
-		}
-		break;
+			if(tokenindex == 0) // X
+				GetParameterPtr(Vector)[index].x = ReadTokenValue(pszToken);
+			if(tokenindex == 1) // Y
+				GetParameterPtr(Vector)[index].y = ReadTokenValue(pszToken);
+			if(tokenindex == 2) // Z
+				GetParameterPtr(Vector)[index].z = ReadTokenValue(pszToken);
 
-	case TYPE_VECTOR:
+			tokenindex++;
+		}
+	}
+	else if ( param->type == TYPE_VECTOR4 )
+	{
+		char szKeyString[MAX_WEAPON_STRING];
+		strcpy(szKeyString, pValueKey->GetString() );
+
+		int tokenindex = 0;
+		for(char* pszToken = strtok(szKeyString," \t"); pszToken != NULL; pszToken = strtok(NULL," \t"))
 		{
-			Vector *variable = (Vector *)pVariable;
-			variable->Init();
+			if(tokenindex == 0) // X
+				GetParameterPtr(Vector4D)[index].x = ReadTokenValue(pszToken);
+			if(tokenindex == 1) // Y
+				GetParameterPtr(Vector4D)[index].y = ReadTokenValue(pszToken);
+			if(tokenindex == 2) // Z
+				GetParameterPtr(Vector4D)[index].z = ReadTokenValue(pszToken);
+			if(tokenindex == 3) // W
+				GetParameterPtr(Vector4D)[index].w = ReadTokenValue(pszToken);
 
-			for ( int i = 0; i < size; i++ )
-			{
-				char szKeyString[MAX_WEAPON_STRING];
-				strcpy( VarArgsSimple("%s%i", pVariableName, i), pKeyValuesData->GetString());
-
-				int tokenindex = 0;
-				for (char* pszToken = strtok(szKeyString, " \t"); pszToken != NULL; pszToken = strtok(NULL, " \t"))
-				{
-					// X
-					if ( tokenindex == 0 )
-						variable->x = atof(szKeyString);
-
-					// Y
-					if ( tokenindex == 1 )
-						variable->y = atof(szKeyString);
-
-					// Z
-					if ( tokenindex == 2 )
-						variable->z = atof(szKeyString);
-
-					tokenindex++;
-				}
-			}
+			tokenindex++;
 		}
-		break;
+	}
+	else if ( param->type == TYPE_VECTOR6 )
+	{
+		char szKeyString[MAX_WEAPON_STRING];
+		strcpy(szKeyString, pValueKey->GetString() );
 
-	case TYPE_VIEWPUNCHIMPULSE:
+		int tokenindex = 0;
+		for(char* pszToken = strtok(szKeyString," \t"); pszToken != NULL; pszToken = strtok(NULL," \t"))
 		{
-			ViewPunchImpulse_t *variable = (ViewPunchImpulse_t *)pVariable;
+			if(tokenindex == 0) // X
+				GetParameterPtr(WpnVector6)[index].vec1.x = ReadTokenValue(pszToken);
+			if(tokenindex == 1) // Y
+				GetParameterPtr(WpnVector6)[index].vec1.y = ReadTokenValue(pszToken);
+			if(tokenindex == 2) // Z
+				GetParameterPtr(WpnVector6)[index].vec1.z = ReadTokenValue(pszToken);
 
-			variable->min.Init();
-			variable->max.Init();
+			if(tokenindex == 3) // X
+				GetParameterPtr(WpnVector6)[index].vec2.x = ReadTokenValue(pszToken);
+			if(tokenindex == 4) // Y
+				GetParameterPtr(WpnVector6)[index].vec2.y = ReadTokenValue(pszToken);
+			if(tokenindex == 5) // Z
+				GetParameterPtr(WpnVector6)[index].vec2.z = ReadTokenValue(pszToken);
 
-			for ( int i = 0; i < size; i++ )
-			{
-				char szKeyString[MAX_WEAPON_STRING];
-				strcpy( VarArgsSimple("%s%i", pVariableName, i), pKeyValuesData->GetString());
-
-				int tokenindex = 0;
-				for (char* pszToken = strtok(szKeyString, " \t"); pszToken != NULL; pszToken = strtok(NULL, " \t"))
-				{
-					// X (min)
-					if ( tokenindex == 0 )
-						variable->min.x = atof(pszToken);
-
-					// Y (min)
-					if ( tokenindex == 1 )
-						variable->min.y = atof(pszToken);
-
-					// Z (min)
-					if ( tokenindex == 2 )
-						variable->min.z = atof(pszToken);
-
-					// Resetscale (min)
-					if ( tokenindex == 3 )
-						variable->min.w = atof(pszToken);
-
-					// X (max)
-					if ( tokenindex == 4 )
-						variable->max.x = atof(pszToken);
-
-					// Y (max)
-					if ( tokenindex == 5 )
-						variable->max.y = atof(pszToken);
-
-					// Z (max)
-					if ( tokenindex == 6 )
-						variable->max.z = atof(pszToken);
-
-					// Resetscale (max)
-					if ( tokenindex == 7 )
-						variable->max.w = atof(pszToken);
-
-					tokenindex++;
-				}
-			}
+			tokenindex++;
 		}
-		break;
+	}
+	else if ( param->type == TYPE_VECTOR8 )
+	{
+		char szKeyString[MAX_WEAPON_STRING];
+		strcpy(szKeyString, pValueKey->GetString() );
+
+		int tokenindex = 0;
+		for(char* pszToken = strtok(szKeyString," \t"); pszToken != NULL; pszToken = strtok(NULL," \t"))
+		{
+			if(tokenindex == 0) // X
+				GetParameterPtr(WpnVector8)[index].vec1.x = ReadTokenValue(pszToken);
+			if(tokenindex == 1) // Y
+				GetParameterPtr(WpnVector8)[index].vec1.y = ReadTokenValue(pszToken);
+			if(tokenindex == 2) // Z
+				GetParameterPtr(WpnVector8)[index].vec1.z = ReadTokenValue(pszToken);
+			if(tokenindex == 3) // W
+				GetParameterPtr(WpnVector8)[index].vec1.w = ReadTokenValue(pszToken);
+
+			if(tokenindex == 4) // X
+				GetParameterPtr(WpnVector8)[index].vec2.x = ReadTokenValue(pszToken);
+			if(tokenindex == 5) // Y
+				GetParameterPtr(WpnVector8)[index].vec2.y = ReadTokenValue(pszToken);
+			if(tokenindex == 6) // Z
+				GetParameterPtr(WpnVector8)[index].vec2.z = ReadTokenValue(pszToken);
+			if(tokenindex == 7) // W
+				GetParameterPtr(WpnVector8)[index].vec2.w = ReadTokenValue(pszToken);
+
+			tokenindex++;
+		}
 	}
 }
 
+void ParseWeaponParametersBlock( KeyValues *pParametersBlock, WeaponParameterList_t *list )
+{
+	// Loop through all possible wpn parameters
+	for( int i = 0; GetWeaponParameterInfo(i).type != TYPE_NONE; i++)
+	{
+		WeaponParameter_t *newParameter = NULL;
+
+		// If we're loading in a new value that's the same as one that's already in
+		// our list, remove it. Any new parameters we're loading in always override the old.
+		for(int j = 0; j < list->m_ParameterList->Count(); j++)
+		{
+			if( !Q_stricmp(GetWeaponParameterInfo(i).name, list->m_ParameterList->Element(j)->name) )
+				list->m_ParameterList->Remove(j);
+		}
+
+		// Look through all possible indecies of that value.
+		for( int j = 0; j < GetWeaponParameterInfo(i).maxvalues; j++)
+		{
+			// Omit searching for a number suffix from the first parameter key.
+			// A valid list of values should look like: fireate firerate2 firerate3
+			char szKeyName[MAX_WEAPON_STRING];
+			if ( j == 0 )
+			{
+				Q_snprintf(szKeyName, sizeof(szKeyName),"%s", GetWeaponParameterInfo(i).name);
+			}
+			else
+			{
+				Q_snprintf(szKeyName, sizeof(szKeyName),"%s%i", GetWeaponParameterInfo(i).name, j+1);
+			}
+
+			KeyValues *pWpnParamKey = pParametersBlock->FindKey(szKeyName);
+			if ( pWpnParamKey )
+			{
+				if ( newParameter == NULL ) 
+					newParameter = new WeaponParameter_t(GetWeaponParameterInfo(i).type, GetWeaponParameterInfo(i).name, GetWeaponParameterInfo(i).maxvalues);
+
+				ParseWeaponValueKey(pWpnParamKey, newParameter, j);
+			}
+		}
+
+		if ( newParameter != NULL )
+		{
+			list->m_ParameterList->AddToTail(newParameter);
+
+			// HACKHACKHACK!!! I literally have no idea why, but every time a new parameter is added,
+			// we also have to add a completely invalid parameter aswell or the CUtlVector will not save new elements.
+			list->m_ParameterList->AddToTail( new WeaponParameter_t(TYPE_NONE, "none", -1));
+		}
+	}
+
+	// Manually remove all invalid elements.
+	for( int i = 0; i < list->m_ParameterList->Count(); i++)
+	{
+		if ( list->m_ParameterList->Element(i)->type == TYPE_NONE )
+			list->m_ParameterList->Remove(i);
+	}
+}
 
 //-----------------------------------------------------------------------------
 // ActTable
@@ -728,6 +798,12 @@ FileWeaponInfo_t::FileWeaponInfo_t()
 	bAutoSwitchTo = false;
 	bAutoSwitchFrom = false;
 	iFlags = 0;
+
+	memset( aTracerType, 0, sizeof( aTracerType ));
+#ifndef CLIENT_DLL
+	memset( aImpactEffect, 0, sizeof( aImpactEffect ));
+#endif
+
 	szAmmo1[0] = 0;
 	szAmmo1_carry[0] = 0;
 	szAmmo1_damage[0] = 0;
@@ -751,6 +827,10 @@ FileWeaponInfo_t::FileWeaponInfo_t()
 	m_bBuiltRightHanded = true;
 
 	m_ProficiencyValues = NULL;
+
+	PrimaryWeaponValuesList = new WeaponParameterList_t;
+	SecondaryWeaponValuesList = new WeaponParameterList_t;
+	NpcWeaponValuesList = new WeaponParameterList_t;
 }
 
 #ifdef CLIENT_DLL
@@ -792,11 +872,38 @@ void FileWeaponInfo_t::Parse( KeyValues *pKeyValuesData, const char *szWeaponNam
 	iWeight = pKeyValuesData->GetInt( "weight", 0 );
 
 	iRumbleEffect = pKeyValuesData->GetInt( "rumble", -1 );
+	Q_strncpy( aTracerType, pKeyValuesData->GetString( "tracer_type" ), MAX_WEAPON_STRING );
+#ifndef CLIENT_DLL
+	Q_strncpy( aImpactEffect, pKeyValuesData->GetString( "impact_effect" ), MAX_WEAPON_STRING );
+#endif
 
-	ParseMultiVariable( pKeyValuesData, TYPE_FLOAT, MAX_FIRERATES, flFireRate, "firerate" );
-	ParseMultiVariable( pKeyValuesData, TYPE_INT, MAX_SHOTCOUNTS, iShotCount, "shotcount" );
-	ParseMultiVariable( pKeyValuesData, TYPE_VECTOR, MAX_SPREADCONES, m_SpreadCone, "spreadcone" );
-	ParseMultiVariable( pKeyValuesData, TYPE_VIEWPUNCHIMPULSE, MAX_VIEWPUNCH, m_ViewPuchImpulse, "viewpunch_impulse" );
+	PrimaryWeaponValuesList->Init();
+	SecondaryWeaponValuesList->Init();
+	NpcWeaponValuesList->Init();
+
+	KeyValues *pPrimaryWpnParamsSection = pKeyValuesData->FindKey( "Primary" );
+	if ( pPrimaryWpnParamsSection  )
+	{
+		ParseWeaponParametersBlock(pPrimaryWpnParamsSection, PrimaryWeaponValuesList);
+		PrimaryWeaponValuesList->Debug("PrimaryWeaponValuesList");
+
+		NpcWeaponValuesList->CopyList(PrimaryWeaponValuesList);
+		NpcWeaponValuesList->Debug("NpcWeaponValuesList");
+	}
+
+	KeyValues *pSecondaryWpnParamsSection = pKeyValuesData->FindKey( "Secondary" );
+	if ( pSecondaryWpnParamsSection  )
+	{
+		ParseWeaponParametersBlock(pSecondaryWpnParamsSection, SecondaryWeaponValuesList);
+		SecondaryWeaponValuesList->Debug("SecondaryWeaponValuesList");
+	}
+
+	KeyValues *pNpcWpnParamsSection = pKeyValuesData->FindKey( "Npc" );
+	if ( pNpcWpnParamsSection  )
+	{
+		ParseWeaponParametersBlock(pNpcWpnParamsSection, NpcWeaponValuesList);
+		NpcWeaponValuesList->Debug("NpcWeaponValuesList");
+	}
 	
 	// LAME old way to specify item flags.
 	// Weapon scripts should use the flag names.

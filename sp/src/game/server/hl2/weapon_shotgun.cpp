@@ -42,14 +42,16 @@ private:
 	bool	m_bDelayedFire1;	// Fire primary when finished reloading
 	bool	m_bDelayedFire2;	// Fire secondary when finished reloading
 	bool 	m_bAltFiring;
-	int 	m_iBurstSize;
+
+	float 	m_flNextReloadTime;
+	float 	m_flNextPumpTime;
 
 public:
 	void	Precache( void );
 
 	int CapabilitiesGet( void ) { return bits_CAP_WEAPON_RANGE_ATTACK1; }
 
-	virtual const Vector& GetBulletSpread( void )
+/*	virtual const Vector& GetBulletSpread( void )
 	{
 		static Vector vitalAllyCone = VECTOR_CONE_3DEGREES;
 		static Vector cone;
@@ -65,7 +67,7 @@ public:
 
 		cone = VECTOR_CONE_9DEGREES;	
 		return cone;
-	}
+	}*/
 #ifndef USE_NEW_PROFICIENCY_SYSTEM
 	virtual int				GetMinBurst() { return 1; }
 	virtual int				GetMaxBurst() { return 3; }
@@ -74,7 +76,7 @@ public:
 	virtual float			GetMaxRestTime();
 #endif
 
-	virtual float			GetFireRate( void );
+//	virtual float			GetFireRate( int index );
 
 	bool StartReload( void );
 	bool Reload( void );
@@ -85,15 +87,24 @@ public:
 //	void WeaponIdle( void );
 	void ItemHolsterFrame( void );
 	void ItemPostFrame( void );
-	void PrimaryAttack( void );
-	void SecondaryAttack( void );
+
+	void FirePrimaryShot( void );
+	void PostFirePrimaryShot( void );
+
+	void FireSecondaryShot( void );
+	void PostFireSecondaryShot( void );
+	bool SecondaryUsesPrimaryAmmo( void ) { return true; }
+
 	void BurstThink( void );
 	void DryFire( void );
-	int	 GetBurstSize( void ) { return 2; }
+//	int	 GetBurstSize( void ) { return 2; }
 
 	void FireNPCPrimaryAttack( CBaseCombatCharacter *pOperator, bool bUseWeaponAngles );
 	void Operator_ForceNPCFire( CBaseCombatCharacter  *pOperator, bool bSecondary );
 	void Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator );
+
+	ADD_PARAMETER_PLAYER_ONLY(NeedsPump, "needspump", bool, GetScriptBool,, true);
+	ADD_PARAMETER_PLAYER_ONLY(PumpDelay, "pump_delay", float, GetScriptFloat,, true);
 
 	DECLARE_ACTTABLE();
 
@@ -112,6 +123,9 @@ BEGIN_DATADESC( CWeaponShotgun )
 	DEFINE_FIELD( m_bAltFiring, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_bDelayedFire1, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_bDelayedFire2, FIELD_BOOLEAN ),
+
+	DEFINE_FIELD( m_flNextReloadTime, FIELD_FLOAT ),
+	DEFINE_FIELD( m_flNextPumpTime, FIELD_FLOAT ),
 
 END_DATADESC()
 
@@ -196,7 +210,7 @@ void CWeaponShotgun::FireNPCPrimaryAttack( CBaseCombatCharacter *pOperator, bool
 		vecShootDir = npc->GetActualShootTrajectory( vecShootOrigin );
 	}
 
-	pOperator->FireBullets( sk_npc_num_shotgun_pellets.GetInt(), vecShootOrigin, vecShootDir, GetBulletSpread(), MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 1 );
+	pOperator->FireBullets( GetNpcBulletCount(), vecShootOrigin, vecShootDir, GetNpcBulletSpread(), MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 1 );
 }
 
 //-----------------------------------------------------------------------------
@@ -271,16 +285,15 @@ float CWeaponShotgun::GetMaxRestTime()
 // Purpose: Time between successive shots in a burst. Also returned for EP2
 //			with an eye to not messing up Alyx in EP1.
 //-----------------------------------------------------------------------------
-float CWeaponShotgun::GetFireRate()
+/*
+float CWeaponShotgun::GetFireRate( int index )
 {
-	if( GetOwner() && GetOwner()->Classify() == CLASS_COMBINE )
-	{
-		return 1.0f;
-	}
+	if( GetOwner() && GetOwner()->IsNPC() )
+		return BaseClass::GetFireRate(WPNDATA_FIRERATE_4);
 
-	return 0.7;
+	return BaseClass::GetFireRate(index);
 }
-
+*/
 //-----------------------------------------------------------------------------
 // Purpose: Override so only reload one shell at a time
 // Input  :
@@ -320,7 +333,9 @@ bool CWeaponShotgun::StartReload( void )
 	SetBodygroup(1,0);
 
 	pOwner->m_flNextAttack = gpGlobals->curtime;
-	m_flNextPrimaryAttack = gpGlobals->curtime + SequenceDuration();
+
+	m_flNextReloadTime = gpGlobals->curtime + SequenceDuration();
+	m_flNextPumpTime = gpGlobals->curtime + SequenceDuration();
 
 	m_bInReload = true;
 	return true;
@@ -361,7 +376,9 @@ bool CWeaponShotgun::Reload( void )
 	SendWeaponAnim( ACT_VM_RELOAD );
 
 	pOwner->m_flNextAttack = gpGlobals->curtime;
-	m_flNextPrimaryAttack = gpGlobals->curtime + SequenceDuration();
+
+	m_flNextReloadTime = gpGlobals->curtime + SequenceDuration();
+	m_flNextPumpTime = gpGlobals->curtime + SequenceDuration();
 
 	return true;
 }
@@ -387,7 +404,9 @@ void CWeaponShotgun::FinishReload( void )
 	SendWeaponAnim( ACT_SHOTGUN_RELOAD_FINISH );
 
 	pOwner->m_flNextAttack = gpGlobals->curtime;
-	m_flNextPrimaryAttack = gpGlobals->curtime + SequenceDuration();
+
+	m_flNextReloadTime = gpGlobals->curtime + SequenceDuration();
+	m_flNextPumpTime = gpGlobals->curtime + SequenceDuration();
 }
 
 //-----------------------------------------------------------------------------
@@ -433,7 +452,9 @@ void CWeaponShotgun::Pump( void )
 	SendWeaponAnim( ACT_SHOTGUN_PUMP );
 
 	pOwner->m_flNextAttack	= gpGlobals->curtime + SequenceDuration();
-	m_flNextPrimaryAttack	= gpGlobals->curtime + SequenceDuration();
+
+//	m_flNextPrimaryAttack	= gpGlobals->curtime + SequenceDuration();
+//	m_flNextSecondaryAttack	= gpGlobals->curtime + SequenceDuration();
 }
 
 //-----------------------------------------------------------------------------
@@ -451,120 +472,96 @@ void CWeaponShotgun::DryFire( void )
 
 //-----------------------------------------------------------------------------
 // Purpose: 
-//
-//
 //-----------------------------------------------------------------------------
-void CWeaponShotgun::PrimaryAttack( void )
+void CWeaponShotgun::FirePrimaryShot( void )
 {
-	m_bAltFiring = false;
 	// Only the player fires this way so we can cast
 	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
-
 	if (!pPlayer)
-	{
 		return;
+
+	if ( GetPrimaryNeedsPump() )
+	{
+		if ( m_bInAttack && m_iFireCount1 == 0 )
+		{
+			// The burst is over!
+			SetThink(NULL);
+			m_bNeedPump = true;
+			m_bInAttack = false;
+			return;
+		}
+		else
+		{
+			m_bNeedPump = true;
+		}
 	}
 
-	// MUST call sound before removing a round from the clip of a CMachineGun
-	WeaponSound(SINGLE);
+	if ( m_bNeedPump )
+		m_flNextPumpTime = gpGlobals->curtime + GetPrimaryPumpDelay();
 
-	pPlayer->DoMuzzleFlash();
+	BaseClass::FirePrimaryShot();
+}
+//-----------------------------------------------------------------------------
+// Purpose: 
+//-----------------------------------------------------------------------------
+void CWeaponShotgun::PostFirePrimaryShot( void )
+{
+	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
+	if (!pPlayer)
+		return;
 
-	SendWeaponAnim( ACT_VM_PRIMARYATTACK );
+	BaseClass::PostFirePrimaryShot();
+	m_bAltFiring = false;
 
-	// player "shoot" animation
-	pPlayer->SetAnimation( PLAYER_ATTACK1 );
-
-	// Don't fire again until fire animation has completed
-	m_flNextPrimaryAttack = gpGlobals->curtime + SequenceDuration();
-	m_iClip1 -= 1;
-
-	Vector	vecSrc		= pPlayer->Weapon_ShootPosition( );
-	Vector	vecAiming	= pPlayer->GetAutoaimVector( AUTOAIM_SCALE_DEFAULT );	
-
-	pPlayer->SetMuzzleFlashTime( gpGlobals->curtime + 1.0 );
-	
-	// Fire the bullets, and force the first shot to be perfectly accuracy
-	pPlayer->FireBullets( sk_plr_num_shotgun_pellets.GetInt(), vecSrc, vecAiming, GetBulletSpread(), MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], hl2r_bullet_tracer_freq.GetInt() );
-	
+	//Disorient the player
 	QAngle viewPunch = QAngle( -5, random->RandomFloat( -0.6, 0.6 ), 0 );
 	pPlayer->ViewPunch( viewPunch );
 
 	if ( hl2r_new_screenshake_effects.GetBool() )
 		UTIL_ScreenShake( pPlayer->GetAbsOrigin(), 3.0f * viewPunch.Length(), 150.0, 0.25, 128, SHAKE_START );
-
-	CSoundEnt::InsertSound( SOUND_COMBAT, GetAbsOrigin(), SOUNDENT_VOLUME_SHOTGUN, 0.2, GetOwner() );
-
-	if (!m_iClip1 && pPlayer->GetAmmoCount(m_iPrimaryAmmoType[INDEX_CARRY]) <= 0)
-	{
-		// HEV suit - indicate out of ammo condition
-		pPlayer->SetSuitUpdate("!HEV_AMO0", FALSE, 0); 
-	}
-
-	if( m_iClip1 )
-	{
-		// pump so long as some rounds are left.
-		m_bNeedPump = true;
-	}
-
-	m_iPrimaryAttacks++;
-	gamestats->Event_WeaponFired( pPlayer, true, GetClassname() );
-}
-
-//-----------------------------------------------------------------------------
-// Purpose: 
-//
-//
-//-----------------------------------------------------------------------------
-void CWeaponShotgun::SecondaryAttack( void )
-{
-	m_iBurstSize = GetBurstSize();
-	
-	BurstThink();
-	SetThink( &CWeaponShotgun::BurstThink );
-	
-	m_flNextPrimaryAttack = gpGlobals->curtime + 1.0;
-	m_flNextSecondaryAttack = gpGlobals->curtime + 1.0;
-
-	// Pick up the rest of the burst through the think function.
-	SetNextThink( gpGlobals->curtime + 0.12 );
 }
 //-----------------------------------------------------------------------------
 // Purpose: 
-//
-//
 //-----------------------------------------------------------------------------
-void CWeaponShotgun::BurstThink( void )
+void CWeaponShotgun::FireSecondaryShot( void )
 {
-	m_bAltFiring = true;
 	// Only the player fires this way so we can cast
 	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
-
 	if (!pPlayer)
-	{
 		return;
+
+	if ( GetSecondaryNeedsPump() )
+	{
+		if ( m_bInAttack && m_iFireCount2 == 0 )
+		{
+			// The burst is over!
+			SetThink(NULL);
+			m_bNeedPump = true;
+			m_bInAttack = false;
+			return;
+		}
+		else
+		{
+			m_bNeedPump = true;
+		}
 	}
 
-	pPlayer->m_nButtons &= ~IN_ATTACK2;
-	
-	//WeaponSound(WPN_DOUBLE);
-	WeaponSound(SINGLE);
+	if ( m_bNeedPump )
+		m_flNextPumpTime = gpGlobals->curtime + GetSecondaryPumpDelay();
 
-	pPlayer->DoMuzzleFlash();
-	SendWeaponAnim( ACT_VM_SECONDARYATTACK );
+	BaseClass::FireSecondaryShot();
+}
+//-----------------------------------------------------------------------------
+// Purpose: 
+//-----------------------------------------------------------------------------
+void CWeaponShotgun::PostFireSecondaryShot( void )
+{
+	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
+	if (!pPlayer)
+		return;
 
-	// player "shoot" animation
-	pPlayer->SetAnimation( PLAYER_ATTACK1 );
-
-	// Don't fire again until fire animation has completed
-	m_flNextPrimaryAttack = gpGlobals->curtime + SequenceDuration();
-	m_iClip1 -= 1;	// Shotgun uses same clip for primary and secondary attacks
-
-	Vector vecSrc	 = pPlayer->Weapon_ShootPosition();
-	Vector vecAiming = pPlayer->GetAutoaimVector( AUTOAIM_SCALE_DEFAULT );	
-
-	// Fire the bullets
-	pPlayer->FireBullets( sk_plr_num_shotgun_pellets.GetInt(), vecSrc, vecAiming, GetBulletSpread(), MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], hl2r_bullet_tracer_freq.GetInt() );
+	BaseClass::PostFireSecondaryShot();
+	m_bAltFiring = true;
 
 	//Disorient the player
 	QAngle viewPunch = QAngle( -4, random->RandomFloat( -2, 2 ), 0 );
@@ -574,33 +571,8 @@ void CWeaponShotgun::BurstThink( void )
 		UTIL_ScreenShake( pPlayer->GetAbsOrigin(), 3.0f * viewPunch.Length(), 150.0, 0.25, 128, SHAKE_START );
 
 	pPlayer->SetMuzzleFlashTime( gpGlobals->curtime + 1.0 );
-
 	CSoundEnt::InsertSound( SOUND_COMBAT, GetAbsOrigin(), SOUNDENT_VOLUME_SHOTGUN, 0.2 );
-
-	if (!m_iClip1 && pPlayer->GetAmmoCount(m_iPrimaryAmmoType[INDEX_CARRY]) <= 0)
-	{
-		// HEV suit - indicate out of ammo condition
-		pPlayer->SetSuitUpdate("!HEV_AMO0", FALSE, 0); 
-	}
-	
-	m_iSecondaryAttacks++;
-	gamestats->Event_WeaponFired( pPlayer, false, GetClassname() );
-	
-	m_iBurstSize--;
-	if( m_iBurstSize == 0 )
-	{
-		// The burst is over!
-		SetThink(NULL);
-		m_bNeedPump = true;
-
-		// idle immediately to stop the firing animation
-	//	SetWeaponIdleTime( gpGlobals->curtime );
-		return;
-	}
-
-	SetNextThink( gpGlobals->curtime + 0.12 );
 }
-
 //-----------------------------------------------------------------------------
 // Purpose: Override so shotgun can do mulitple reloads in a row
 //-----------------------------------------------------------------------------
@@ -611,30 +583,32 @@ void CWeaponShotgun::ItemPostFrame( void )
 	{
 		return;
 	}
-	
-	// Can't reload if we're bursting.
-	if ( ( m_iBurstSize > 0 && m_iClip1 > 0 ) || ( pOwner->m_nButtons & IN_ATTACK2 ) )
-	{
-		pOwner->m_nButtons &= ~IN_RELOAD;
-	}
 
 	if (m_bInReload)
 	{
-		// If I'm primary firing and have one round stop reloading and fire
-		if ((pOwner->m_nButtons & IN_ATTACK ) && (m_iClip1 >=1))
+		if ( m_bDelayedFire1 || m_bDelayedFire2 )
 		{
-			m_bInReload		= false;
+			if ( m_flNextReloadTime <= gpGlobals->curtime )
+				m_bInReload = false;
+
+			return;
+		}
+
+		// If I'm primary firing and have one round stop reloading and fire
+		if ((pOwner->m_nButtons & IN_ATTACK) && (m_iClip1 >= GetPrimaryAmmoDrain() ))
+		{
+		//	m_bInReload		= false;
 			m_bNeedPump		= false;
 			m_bDelayedFire1 = true;
 		}
 		// If I'm secondary firing and have one round stop reloading and fire
-		else if ((pOwner->m_nButtons & IN_ATTACK2 ) && (m_iClip1 >=2))
+		else if ((pOwner->m_nButtons & IN_ATTACK2) && (m_iClip1 >= GetSecondaryAmmoDrain() ))
 		{
-			m_bInReload		= false;
+		//	m_bInReload		= false;
 			m_bNeedPump		= false;
 			m_bDelayedFire2 = true;
 		}
-		else if (m_flNextPrimaryAttack <= gpGlobals->curtime)
+		else if (m_flNextReloadTime <= gpGlobals->curtime)
 		{
 			// If out of ammo end reload
 			if (pOwner->GetAmmoCount(m_iPrimaryAmmoType[INDEX_CARRY]) <=0)
@@ -655,6 +629,7 @@ void CWeaponShotgun::ItemPostFrame( void )
 				return;
 			}
 		}
+		return;
 	}
 	else
 	{			
@@ -662,23 +637,38 @@ void CWeaponShotgun::ItemPostFrame( void )
 		SetBodygroup(1,1);
 	}
 
-	if ((m_bNeedPump) && (m_flNextPrimaryAttack <= gpGlobals->curtime))
+	if (m_bNeedPump )
 	{
-		Pump();
+		if ( m_flNextPumpTime <= gpGlobals->curtime )
+			Pump();
+
 		return;
+	}
+
+	if ( GetPrimaryFireIntervalSemiAuto() > 0.0f && !m_bInAttack && !m_bInReload && ( m_flSoonestPrimaryAttack < gpGlobals->curtime )  )
+	{
+		//Allow a refire as fast as the player can click
+		if ( (pOwner->m_nButtons & IN_ATTACK) == false )
+			m_flNextPrimaryAttack = gpGlobals->curtime - 0.1f;
+	}
+
+	if ( GetSecondaryFireIntervalSemiAuto() > 0.0f && !m_bInAttack && !m_bInReload && ( m_flSoonestSecondaryAttack < gpGlobals->curtime )  )
+	{
+		//Allow a refire as fast as the player can click
+		if ( (pOwner->m_nButtons & IN_ATTACK2) == false )
+			m_flNextSecondaryAttack = gpGlobals->curtime - 0.1f;
 	}
 	
 	// Shotgun uses same timing and ammo for secondary attack
-	if ((m_bDelayedFire2 || pOwner->m_nButtons & IN_ATTACK2)&&(m_flNextPrimaryAttack <= gpGlobals->curtime))
+	if ((m_bDelayedFire2 || ( (pOwner->m_nButtons & IN_ATTACK2))&&(m_flNextSecondaryAttack <= gpGlobals->curtime) ))
 	{
 		m_bDelayedFire2 = false;
 		
-		if ( (m_iClip1 <= 1 && UsesClipsForAmmo1()))
-		{
-			// If only one shell is left, do a single shot instead	
-			if ( m_iClip1 == 1 )
+		if ( (m_iClip1 < SecondaryFireAmmoDrain() && UsesClipsForAmmo1()))
+		{	
+			if ( m_iClip1 >= PrimaryFireAmmoDrain() )
 			{
-				PrimaryAttack();
+				PrePrimaryAttack();
 			}
 			else if (!pOwner->GetAmmoCount(m_iPrimaryAmmoType[INDEX_CARRY]))
 			{
@@ -700,19 +690,23 @@ void CWeaponShotgun::ItemPostFrame( void )
 		else
 		{
 			// If the firing button was just pressed, reset the firing time
-			if ( pOwner->m_afButtonPressed & IN_ATTACK )
+	/*		if ( pOwner->m_afButtonPressed & IN_ATTACK )
 			{
 				 m_flNextPrimaryAttack = gpGlobals->curtime;
-			}
-			SecondaryAttack();
+			}*/
+			PreSecondaryAttack();
 		}
 	}
-	else if ( (m_bDelayedFire1 || pOwner->m_nButtons & IN_ATTACK) && m_flNextPrimaryAttack <= gpGlobals->curtime)
+	else if ( (m_bDelayedFire1 || ( (pOwner->m_nButtons & IN_ATTACK)) && m_flNextPrimaryAttack <= gpGlobals->curtime) )
 	{
 		m_bDelayedFire1 = false;
-		if ( (m_iClip1 <= 0 && UsesClipsForAmmo1()) || ( !UsesClipsForAmmo1() && !pOwner->GetAmmoCount(m_iPrimaryAmmoType[INDEX_CARRY]) ) )
-		{
-			if (!pOwner->GetAmmoCount(m_iPrimaryAmmoType[INDEX_CARRY]))
+		if ( (m_iClip1 < PrimaryFireAmmoDrain() && UsesClipsForAmmo1()))
+		{	
+			if ( m_iClip1 >= SecondaryFireAmmoDrain() )
+			{
+				PreSecondaryAttack();
+			}
+			else if (!pOwner->GetAmmoCount(m_iPrimaryAmmoType[INDEX_CARRY]))
 			{
 				DryFire();
 			}
@@ -731,16 +725,16 @@ void CWeaponShotgun::ItemPostFrame( void )
 		else
 		{
 			// If the firing button was just pressed, reset the firing time
-			CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
+		/*	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
 			if ( pPlayer && pPlayer->m_afButtonPressed & IN_ATTACK )
 			{
 				 m_flNextPrimaryAttack = gpGlobals->curtime;
-			}
-			PrimaryAttack();
+			}*/
+			PrePrimaryAttack();
 		}
 	}
 
-	if ( pOwner->m_nButtons & IN_RELOAD && UsesClipsForAmmo1() && !m_bInReload ) 
+	if ( (pOwner->m_nButtons & IN_RELOAD) && UsesClipsForAmmo1() && !m_bInReload ) 
 	{
 		// reload when reload is pressed, or if no buttons are down and weapon is empty.
 		StartReload();
@@ -807,8 +801,6 @@ void CWeaponShotgun::ItemHolsterFrame( void )
 	// We can't be active
 	if ( GetOwner()->GetActiveWeapon() == this )
 		return;
-	
-	m_iBurstSize = 0;
 
 	// If it's been longer than three seconds, reload
 	if ( ( gpGlobals->curtime - m_flHolsterTime ) > sk_auto_reload_time.GetFloat() )

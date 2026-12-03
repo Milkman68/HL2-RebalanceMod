@@ -3314,7 +3314,7 @@ void CBaseCombatCharacter::SetActiveWeapon( CBaseCombatWeapon *pNewWeapon )
 // the weapon, and the status of the target. Use this information to determine
 // how accurately to shoot at the target.
 //-----------------------------------------------------------------------------
-Vector CBaseCombatCharacter::GetAttackSpread(CBaseCombatWeapon* pWeapon, CBaseEntity* pTarget)
+Vector CBaseCombatCharacter::GetAttackSpread(bool bSecondaryAttack, CBaseCombatWeapon* pWeapon, CBaseEntity* pTarget)
 {
 	if (pWeapon)
 #ifndef USE_NEW_PROFICIENCY_SYSTEM
@@ -3325,7 +3325,10 @@ Vector CBaseCombatCharacter::GetAttackSpread(CBaseCombatWeapon* pWeapon, CBaseEn
 		if ( !IsPlayer() )
 			return pWeapon->GetNpcSpread();
 
-		return pWeapon->GetBulletSpread();
+		if ( bSecondaryAttack )
+			return VECTOR_CONE_1DEGREES * pWeapon->GetSecondaryBulletSpread();
+
+		return VECTOR_CONE_1DEGREES * pWeapon->GetPrimaryBulletSpread();
 	}
 #endif
 
@@ -3333,7 +3336,7 @@ Vector CBaseCombatCharacter::GetAttackSpread(CBaseCombatWeapon* pWeapon, CBaseEn
 }
 
 //-----------------------------------------------------------------------------
-float CBaseCombatCharacter::GetSpreadBias(CBaseCombatWeapon* pWeapon, CBaseEntity* pTarget)
+float CBaseCombatCharacter::GetSpreadBias(bool bSecondaryAttack, CBaseCombatWeapon* pWeapon, CBaseEntity* pTarget)
 {
 #ifndef USE_NEW_PROFICIENCY_SYSTEM
 	if (pWeapon)
@@ -3344,13 +3347,15 @@ float CBaseCombatCharacter::GetSpreadBias(CBaseCombatWeapon* pWeapon, CBaseEntit
 		if ( !IsPlayer() )
 			return pWeapon->GetNpcBias();
 
-		return pWeapon->GetSpreadBias();
+		if ( bSecondaryAttack )
+			return pWeapon->GetSecondarySpreadBias();
+
+		return pWeapon->GetPrimarySpreadBias();
 	}
 #endif
 
 	return 1.0;
 }
-
 #ifdef GLOWS_ENABLE
 //-----------------------------------------------------------------------------
 // Purpose: 

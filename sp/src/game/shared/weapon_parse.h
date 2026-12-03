@@ -13,6 +13,7 @@
 
 #include "shareddefs.h"
 #include "weapon_proficiency.h"
+#include "hl2r/weapon_parameter.h"
 
 class IFileSystem;
 
@@ -62,58 +63,25 @@ int GetWeaponSoundFromString( const char *pszString );
 class CHudTexture;
 class KeyValues;
 
-
-#define MAX_FIRERATES	4
-#define MAX_SHOTCOUNTS	4
-#define MAX_SPREADCONES	4
-#define MAX_VIEWPUNCH	4
-#define MAX_ACTIVITIES	48
-
-enum WpnData_FireRateIndex_t
-{
-	WPNDATA_FIRERATE_1 = 0,
-	WPNDATA_FIRERATE_2,
-	WPNDATA_FIRERATE_3,
-	WPNDATA_FIRERATE_4
-};
-
-enum WpnData_ShotCount_t
-{
-	WPNDATA_SHOTCOUNT_1 = 0,
-	WPNDATA_SHOTCOUNT_2,
-	WPNDATA_SHOTCOUNT_3,
-	WPNDATA_SHOTCOUNT_4
-};
-
-enum WpnData_SpreadIndex_t
-{
-	WPNDATA_SPREAD_1 = 0,
-	WPNDATA_SPREAD_2,
-	WPNDATA_SPREAD_3,
-	WPNDATA_SPREAD_4
-};
-
-enum WpnData_ViewPunchTypes_t
-{
-	WPNDATA_VIEWPUNCH_1 = 0,
-	WPNDATA_VIEWPUNCH_2,
-	WPNDATA_VIEWPUNCH_3,
-	WPNDATA_VIEWPUNCH_4
-};
-
-struct ViewPunchImpulse_t
-{
-	// X Y Z Resetscale
-	Vector4D min;
-	Vector4D max;
-};
-
 typedef struct
 {
 	int			baseAct;
 	int			weaponAct;
 	bool		required;
 } acttable_t;
+
+enum eWeaponValueList
+{
+	TYPE_PRIMARY = 0,
+	TYPE_SECONDARY,
+	TYPE_NPC
+};
+static const char *WeaponValueListNames[]
+{
+	"TYPE_PRIMARY",
+	"TYPE_SECONDARY",
+	"TYPE_NPC"
+};
 
 //-----------------------------------------------------------------------------
 // Purpose: Contains the data read from the weapon's script file. 
@@ -145,11 +113,82 @@ public:
 	int						iSlot;									// inventory slot.
 	int						iPosition;								// position in the inventory slot.
 
-	char					szTracerType[MAX_WEAPON_STRING];
-	float					flFireRate[MAX_FIRERATES];
-	int						iShotCount[MAX_SHOTCOUNTS];
-	Vector					m_SpreadCone[MAX_SPREADCONES];
-	ViewPunchImpulse_t		m_ViewPuchImpulse[MAX_VIEWPUNCH];
+	char					aTracerType[MAX_WEAPON_STRING];
+#ifndef CLIENT_DLL
+	char					aImpactEffect[MAX_WEAPON_STRING];
+#endif
+
+	// A CUtlVector containing WeaponValueTable_t's 
+	WeaponParameterList_t *PrimaryWeaponValuesList;
+	WeaponParameterList_t *SecondaryWeaponValuesList;
+	WeaponParameterList_t *NpcWeaponValuesList;
+
+	WeaponParameterList_t *GetWpnParamList( eWeaponValueList type )
+	{
+		switch ( type )
+		{
+		case TYPE_PRIMARY:
+			return PrimaryWeaponValuesList;
+
+		case TYPE_SECONDARY:
+			return SecondaryWeaponValuesList;
+
+		case TYPE_NPC:
+			return NpcWeaponValuesList;
+		}
+
+		return NULL;
+	}
+
+#define RETURN_WPNPARAM(type, valuetype)												\
+	int iElementIndex = GetWpnParamList(list)->GetParameterIndex(valuetype, name);		\
+	if ( iElementIndex != WPNDATA_INVALID )												\
+	{																					\
+		return GetWpnParamList(list)->GetParameterValue<type>(iElementIndex, value);	\
+	}																					\
+	if ( printmessage )																	\
+		DevWarning("Failed to get weapon parameter! Name [%s] of Type [%s] of Valuetype [%i]\n", name, WeaponValueListNames[list], valuetype );
+
+	bool GetScriptBool(eWeaponValueList list, const char *name, int value, bool printmessage = true) 
+	{
+		RETURN_WPNPARAM(bool, TYPE_BOOL) 
+		return false;
+	}
+	int GetScriptInt(eWeaponValueList list, const char *name, int value, bool printmessage = true) 
+	{
+		RETURN_WPNPARAM(int, TYPE_INT) 
+		return 0;
+	}
+	float GetScriptFloat(eWeaponValueList list, const char *name, int value, bool printmessage = true) 
+	{
+		RETURN_WPNPARAM(float, TYPE_FLOAT) 
+		return 0.0f;
+	}
+	Vector2D GetScriptVector2(eWeaponValueList list, const char *name, int value, bool printmessage = true) 
+	{
+		RETURN_WPNPARAM(Vector2D, TYPE_VECTOR2) 
+		return vec2_origin;
+	}
+	Vector GetScriptVector3(eWeaponValueList list, const char *name, int value, bool printmessage = true) 
+	{
+		RETURN_WPNPARAM(Vector, TYPE_VECTOR3) 
+		return vec3_origin;
+	}
+	Vector4D GetScriptVector4(eWeaponValueList list, const char *name, int value, bool printmessage = true) 
+	{
+		RETURN_WPNPARAM(Vector4D, TYPE_VECTOR4) 
+		return vec4_origin;
+	}
+	WpnVector6 GetScriptVector6(eWeaponValueList list, const char *name, int value, bool printmessage = true) 
+	{
+		RETURN_WPNPARAM(WpnVector6, TYPE_VECTOR6) 
+		return {vec3_origin, vec3_origin};
+	}
+	WpnVector8 GetScriptVector8(eWeaponValueList list, const char *name, int value, bool printmessage = true) 
+	{
+		RETURN_WPNPARAM(WpnVector8, TYPE_VECTOR8) 
+		return {vec4_origin, vec4_origin};
+	}
 
 #ifndef CLIENT_DLL
 	acttable_t				*m_acttable;

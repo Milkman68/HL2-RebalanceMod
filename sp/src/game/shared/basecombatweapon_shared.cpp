@@ -13,6 +13,10 @@
 #include "datacache/imdlcache.h"
 #include "activitylist.h"
 
+#ifndef CLIENT_DLL
+#include "te_effect_dispatch.h"
+#endif
+
 // NVNT start extra includes
 #include "haptics/haptic_utils.h"
 #ifdef CLIENT_DLL
@@ -311,7 +315,7 @@ void CBaseCombatWeapon::Precache( void )
 //-----------------------------------------------------------------------------
 // Purpose: Get my data in the file weapon info array
 //-----------------------------------------------------------------------------
-const FileWeaponInfo_t &CBaseCombatWeapon::GetWpnData( void ) const
+/*const*/ FileWeaponInfo_t &CBaseCombatWeapon::GetWpnData( void ) const
 {
 	return *GetFileWeaponInfoFromHandle( m_hWeaponFileInfo );
 }
@@ -351,32 +355,7 @@ const char *CBaseCombatWeapon::GetPrintName( void ) const
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
-float CBaseCombatWeapon::ViewPunchResetScale( WpnData_ViewPunchTypes_t index )
-{
-	Vector4D impulseMin = GetWpnData().m_ViewPuchImpulse[index].min;
-	Vector4D impulseMax = GetWpnData().m_ViewPuchImpulse[index].max;
-
-	return random->RandomFloat(impulseMin.w, impulseMax.w);
-}
-
-//-----------------------------------------------------------------------------
-// Purpose: 
-//-----------------------------------------------------------------------------
-#define RandomFloatProgressive(perc, val1, val2, val3, val4) Lerp( perc, random->RandomFloat(val1, val2), random->RandomFloat(val3, val4) )
-float CBaseCombatWeapon::ViewPunchResetScaleProgressive( WpnData_ViewPunchTypes_t index1, WpnData_ViewPunchTypes_t index2, float perc )
-{
-	Vector4D impulseMinMin = GetWpnData().m_ViewPuchImpulse[index1].min;
-	Vector4D impulseMinMax = GetWpnData().m_ViewPuchImpulse[index1].max;
-
-	Vector4D impulseMaxMin = GetWpnData().m_ViewPuchImpulse[index2].min;
-	Vector4D impulseMaxMax = GetWpnData().m_ViewPuchImpulse[index2].max;
-
-	return RandomFloatProgressive(perc, impulseMinMin.w, impulseMinMax.w, impulseMaxMin.w, impulseMaxMax.w);
-}
-
-//-----------------------------------------------------------------------------
-// Purpose: 
-//-----------------------------------------------------------------------------
+/*
 QAngle CBaseCombatWeapon::ViewPunchImpulse( WpnData_ViewPunchTypes_t index )
 {
 	Vector4D impulseMin = GetWpnData().m_ViewPuchImpulse[index].min;
@@ -391,6 +370,19 @@ QAngle CBaseCombatWeapon::ViewPunchImpulse( WpnData_ViewPunchTypes_t index )
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
+float CBaseCombatWeapon::ViewPunchResetScale( WpnData_ViewPunchTypes_t index )
+{
+	Vector4D impulseMin = GetWpnData().m_ViewPuchImpulse[index].min;
+	Vector4D impulseMax = GetWpnData().m_ViewPuchImpulse[index].max;
+
+	return random->RandomFloat(impulseMin.w, impulseMax.w);
+}
+*/
+//-----------------------------------------------------------------------------
+// Purpose: 
+//-----------------------------------------------------------------------------
+/*
+#define RandomFloatProgressive(perc, val1, val2, val3, val4) Lerp( perc, random->RandomFloat(val1, val2), random->RandomFloat(val3, val4) )
 QAngle CBaseCombatWeapon::ViewPunchImpulseProgressive( WpnData_ViewPunchTypes_t index1, WpnData_ViewPunchTypes_t index2, float perc )
 {
 	Vector4D impulseMinMin = GetWpnData().m_ViewPuchImpulse[index1].min;
@@ -405,6 +397,20 @@ QAngle CBaseCombatWeapon::ViewPunchImpulseProgressive( WpnData_ViewPunchTypes_t 
 		RandomFloatProgressive(perc, impulseMinMin.z, impulseMinMax.z, impulseMaxMin.z, impulseMaxMax.z) );
 }
 
+//-----------------------------------------------------------------------------
+// Purpose: 
+//-----------------------------------------------------------------------------
+float CBaseCombatWeapon::ViewPunchResetScaleProgressive( WpnData_ViewPunchTypes_t index1, WpnData_ViewPunchTypes_t index2, float perc )
+{
+	Vector4D impulseMinMin = GetWpnData().m_ViewPuchImpulse[index1].min;
+	Vector4D impulseMinMax = GetWpnData().m_ViewPuchImpulse[index1].max;
+
+	Vector4D impulseMaxMin = GetWpnData().m_ViewPuchImpulse[index2].min;
+	Vector4D impulseMaxMax = GetWpnData().m_ViewPuchImpulse[index2].max;
+
+	return RandomFloatProgressive(perc, impulseMinMin.w, impulseMinMax.w, impulseMaxMin.w, impulseMaxMax.w);
+}
+*/
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
@@ -708,6 +714,22 @@ bool CBaseCombatWeapon::HasAmmo( void )
 }
 
 //-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+int CBaseCombatWeapon::PrimaryFireAmmoDrain( void )
+{
+	return GetPrimaryFireCount() * GetPrimaryAmmoDrain();
+}
+
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+int CBaseCombatWeapon::SecondaryFireAmmoDrain( void )
+{
+	return GetSecondaryFireCount() * GetSecondaryAmmoDrain();
+}
+
+//-----------------------------------------------------------------------------
 // Purpose: Return true if this weapon should be seen, and hence be selectable, in the weapon selection
 //-----------------------------------------------------------------------------
 bool CBaseCombatWeapon::VisibleInWeaponSelection( void )
@@ -952,11 +974,27 @@ void CBaseCombatWeapon::MakeTracer( const Vector &vecTracerSrc, const trace_t &t
 		break;
 
 	case TRACER_LINE_AND_WHIZ:
-		UTIL_Tracer( vNewSrc, tr.endpos, iEntIndex, iAttachment, 0.0f, true, pszTracerName );
+		UTIL_Tracer( vNewSrc	, tr.endpos, iEntIndex, iAttachment, 0.0f, true, pszTracerName );
 		break;
 	}
 }
+#ifndef CLIENT_DLL
+void CBaseCombatWeapon::DoImpactEffect( trace_t &tr, int nDamageType )
+{
+	if ( !Q_stricmp(GetWpnData().aImpactEffect, "") )
+	{
+		BaseClass::DoImpactEffect( tr, nDamageType );
+		return;
+	}
 
+	CEffectData data;
+	data.m_vOrigin = tr.endpos + ( tr.plane.normal * 1.0f );
+	data.m_vNormal = tr.plane.normal;
+
+	DispatchEffect( GetWpnData().aImpactEffect, data );
+	BaseClass::DoImpactEffect( tr, nDamageType );
+}
+#endif
 void CBaseCombatWeapon::GiveTo( CBaseEntity *pOther )
 {
 	DefaultTouch( pOther );
@@ -1618,6 +1656,10 @@ bool CBaseCombatWeapon::DefaultDeploy( char *szViewModel, char *szWeaponModel, i
 
 	SetWeaponVisible( true );
 
+	m_iFireCount1 = 0;
+	m_iFireCount2 = 0;
+	m_bInAttack = false;
+
 /*
 This code is disabled for now, because moving through the weapons in the carousel 
 selects and deploys each weapon as you pass it. (sjb)
@@ -1859,10 +1901,30 @@ void CBaseCombatWeapon::ItemPostFrame( void )
 
 	UpdateAutoFire();
 
+	if ( GetPrimaryFireIntervalSemiAuto() > 0.0f && !m_bInAttack && !m_bInReload && ( m_flSoonestPrimaryAttack < gpGlobals->curtime )  )
+	{
+		//Allow a refire as fast as the player can click
+		if ( (pOwner->m_nButtons & IN_ATTACK) == false )
+			m_flNextPrimaryAttack = gpGlobals->curtime - 0.1f;
+	}
+
+	if ( GetSecondaryFireIntervalSemiAuto() > 0.0f && !m_bInAttack && !m_bInReload && ( m_flSoonestSecondaryAttack < gpGlobals->curtime )  )
+	{
+		//Allow a refire as fast as the player can click
+		if ( (pOwner->m_nButtons & IN_ATTACK2) == false )
+			m_flNextSecondaryAttack = gpGlobals->curtime - 0.1f;
+	}
+
 	//Track the duration of the fire
 	//FIXME: Check for IN_ATTACK2 as well?
 	//FIXME: What if we're calling ItemBusyFrame?
 	SetFireDuration();
+
+	// Can't reload if we're bursting
+	if ( m_bInAttack )
+	{
+		pOwner->m_nButtons &= ~IN_RELOAD;
+	}
 
 	if ( UsesClipsForAmmo1() )
 	{
@@ -1902,7 +1964,14 @@ void CBaseCombatWeapon::ItemPostFrame( void )
 				bFired = ShouldBlockPrimaryFire();
 			}
 
-			SecondaryAttack();
+			if ( UseStagedAttackSystem() )
+			{
+				PreSecondaryAttack();
+			}
+			else
+			{
+				SecondaryAttack();
+			}
 
 			// Secondary ammo doesn't have a reload animation
 			if ( UsesClipsForAmmo2() )
@@ -1945,8 +2014,14 @@ void CBaseCombatWeapon::ItemPostFrame( void )
 			{
 				 m_flNextPrimaryAttack = gpGlobals->curtime;
 			}
-
-			PrimaryAttack();
+			if ( UseStagedAttackSystem() )
+			{
+				PrePrimaryAttack();
+			}
+			else
+			{
+				PrimaryAttack();
+			}
 
 			if ( AutoFiresFullClip() )
 			{
@@ -2023,11 +2098,11 @@ int CBaseCombatWeapon::GetBulletType( void )
 // Input  :
 // Output :
 //-----------------------------------------------------------------------------
-const Vector& CBaseCombatWeapon::GetBulletSpread( void )
+/*const Vector& CBaseCombatWeapon::GetBulletSpread( void )
 {
 	static Vector cone = VECTOR_CONE_15DEGREES;
 	return cone;
-}
+}*/
 
 //-----------------------------------------------------------------------------
 #ifndef USE_NEW_PROFICIENCY_SYSTEM
@@ -2046,6 +2121,7 @@ const WeaponProficiencyInfo_t *CBaseCombatWeapon::GetProficiencyValues()
 	return defaultWeaponProficiencyTable;
 }
 #endif
+/*
 //-----------------------------------------------------------------------------
 // Purpose: Base class default for getting firerate
 // Input  :
@@ -2055,7 +2131,7 @@ float CBaseCombatWeapon::GetFireRate( void )
 {
 	return 0;
 }
-
+*/
 //-----------------------------------------------------------------------------
 // Purpose: Base class default for playing shoot sound
 // Input  :
@@ -2197,10 +2273,11 @@ bool CBaseCombatWeapon::DefaultReload( int iClipSize1, int iClipSize2, int iActi
 	if ( !bReload )
 		return false;
 
-#ifdef CLIENT_DLL
+	// Breaks the pistol idk why tho
+//#ifdef CLIENT_DLL
 	// Play reload
 	WeaponSound( RELOAD );
-#endif
+//#endif
 	SendWeaponAnim( iActivity );
 
 	// Play the player's reload animation
@@ -2458,7 +2535,425 @@ void CBaseCombatWeapon::UpdateAutoFire( void )
 		pOwner->m_nButtons |= IN_ATTACK;
 	}
 }
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+float CBaseCombatWeapon::GetPrimaryAttackTime( void )
+{
+	int iCount = GetPrimaryFireCount();
 
+	float flAttackTime = (GetPrimaryFireRate() * iCount);
+	flAttackTime += GetPrimaryFireIntervalAddAnimTime() ? (SequenceDuration( GetPrimaryAttackActivity() ) * iCount) : 0.0f;
+
+	return flAttackTime;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+float CBaseCombatWeapon::GetSecondaryAttackTime( void )
+{
+	int iCount = GetSecondaryFireCount();
+
+	float flAttackTime = (GetSecondaryFireRate() * iCount);
+	flAttackTime += GetSecondaryFireIntervalAddAnimTime() ? (SequenceDuration( GetSecondaryAttackActivity() ) * iCount) : 0.0f;
+
+	return flAttackTime;
+}
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void CBaseCombatWeapon::DrainPrimaryAmmoShot( void )
+{
+	// Make sure we don't fire more than the amount in the clip
+	if(UsesClipsForAmmo1())
+	{
+		m_iClip1 -= GetPrimaryAmmoDrain();
+	}
+	else
+	{
+		CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
+		if (pPlayer)
+			pPlayer->RemoveAmmo(GetPrimaryAmmoDrain(),m_iPrimaryAmmoType[INDEX_CARRY]);
+	}
+}
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void CBaseCombatWeapon::DrainSecondaryAmmoShot( void )
+{
+	if ( SecondaryUsesPrimaryAmmo() )
+	{
+		// Make sure we don't fire more than the amount in the clip
+		if(UsesClipsForAmmo1())
+		{
+			m_iClip1 -= GetSecondaryAmmoDrain();
+		}
+		else
+		{
+			CBasePlayer *pPlayer = ToBasePlayer(GetOwner());
+			if(pPlayer)
+				pPlayer->RemoveAmmo( GetSecondaryAmmoDrain(), m_iPrimaryAmmoType[INDEX_CARRY] );
+		}
+	}
+	else
+	{
+		// Make sure we don't fire more than the amount in the clip
+		if(UsesClipsForAmmo2())
+		{
+			m_iClip2 -= GetSecondaryAmmoDrain();
+		}
+		else
+		{
+			CBasePlayer *pPlayer = ToBasePlayer(GetOwner());
+			if(pPlayer)
+				pPlayer->RemoveAmmo( GetSecondaryAmmoDrain(), m_iSecondaryAmmoType );
+		}
+	}
+}
+
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void CBaseCombatWeapon::PrePrimaryAttack( void )
+{
+	// Only the player fires this way so we can cast
+	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
+
+	if (!pPlayer)
+		return;
+
+	if ( SecondaryUsesPrimaryAmmo() )
+	{
+		if ( UsesClipsForAmmo1() )
+		{
+			if ( m_iClip1 < GetPrimaryAmmoDrain() && m_iClip1 >= GetSecondaryAmmoDrain() )
+			{
+				FireSecondaryAttack();
+				return;
+			}
+		}
+		else
+		{
+			if ( GetPrimaryAmmoCount() < GetPrimaryAmmoDrain() && GetPrimaryAmmoCount() >= GetSecondaryAmmoDrain() )
+			{
+				FireSecondaryAttack();
+				return;
+			}
+		}
+	}
+
+	FirePrimaryAttack();
+}
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void CBaseCombatWeapon::FirePrimaryAttack( void )
+{
+	m_flNextSecondaryAttack = gpGlobals->curtime + GetPrimaryFireRate();
+	m_flNextPrimaryAttack = gpGlobals->curtime + GetPrimaryFireInterval();
+
+	if ( GetPrimaryFireIntervalSemiAuto() > 0.0f )
+		m_flSoonestPrimaryAttack = gpGlobals->curtime + GetPrimaryFireIntervalSemiAuto();
+
+	if ( GetPrimarySoundPerAttack() )
+		WeaponSound(GetPrimaryWeaponSound());
+
+	// If the attack has a single fire event, it has no length. Just fire it and return.
+	if ( GetPrimaryFireCount() <= 1 )
+	{
+		FirePrimaryShot();
+		PostPrimaryAttack();
+		return;
+	}
+
+	// If the attack has multiple fire events, extend the next time the player can shoot to
+	// encompass the entirety of the attack.
+	m_flNextPrimaryAttack += GetPrimaryAttackTime();
+	m_flNextSecondaryAttack += GetPrimaryAttackTime();
+	m_flSoonestPrimaryAttack += GetPrimaryAttackTime();
+
+	// Set this to true as we're going to be doing an attack for a period of time.
+	m_bInAttack = true;
+	m_iFireCount1 = GetPrimaryFireCount();
+
+	FirePrimaryShot();
+	SetThink( &CBaseCombatWeapon::FirePrimaryShot );
+
+	// Pick up the rest of the burst through the think function.
+	SetNextThink( gpGlobals->curtime + GetPrimaryFireRate() );
+}
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void CBaseCombatWeapon::PostPrimaryAttack( void )
+{
+	if ( GetPrimaryAmmoDrainPerAttack() )
+		DrainPrimaryAmmoShot();
+}
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+bool CBaseCombatWeapon::PrimaryShotConditions( void )
+{
+	if ( m_bInAttack )
+	{
+		if( m_iFireCount1 == 0 )
+		{
+			SetThink(NULL);
+			m_bInAttack = false;
+		}
+		else if ( UsesClipsForAmmo1() && m_iClip1 < GetPrimaryAmmoDrain() ) 
+		{
+			SetThink(NULL);
+			m_bInAttack = false;
+			Reload();
+		}
+		else
+		{
+			m_iFireCount1--;
+			SetNextThink( gpGlobals->curtime + GetPrimaryFireRate() );
+
+			return true;
+		}
+
+		PostPrimaryAttack();
+		return false;
+	}
+	if ( UsesClipsForAmmo1() && m_iClip1 < GetPrimaryAmmoDrain() ) 
+	{
+		Reload();
+		return false;
+	}
+
+	return true;
+}
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void CBaseCombatWeapon::FirePrimaryShot( void )
+{
+	// Only the player fires this way so we can cast
+	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
+	if (!pPlayer)
+		return;
+
+	if ( !PrimaryShotConditions() )
+		return;
+
+	pPlayer->DoMuzzleFlash();
+
+	SendWeaponAnim( GetPrimaryAttackActivity() );
+
+	// player "shoot" animation
+	pPlayer->SetAnimation( PLAYER_ATTACK1 );
+
+	if ( !GetPrimarySoundPerAttack() )
+		WeaponSound(GetPrimaryWeaponSound());
+
+	if ( !GetPrimaryAmmoDrainPerAttack() )
+		DrainPrimaryAmmoShot();
+
+	FireBulletsInfo_t info;
+	info.m_vecSrc	 = pPlayer->Weapon_ShootPosition( );
+	info.m_vecDirShooting = pPlayer->GetAutoaimVector( AUTOAIM_SCALE_DEFAULT );
+	info.m_iShots = GetPrimaryBulletCount();
+	info.m_flDistance = MAX_TRACE_LENGTH;
+	info.m_iAmmoType = m_iPrimaryAmmoType[INDEX_BASE];
+	info.m_iTracerFreq = hl2r_bullet_tracer_freq.GetInt();
+
+#if !defined( CLIENT_DLL )
+	// Fire the bullets
+	info.m_vecSpread = pPlayer->GetAttackSpread( false, this );
+#else
+	//!!!HACKHACK - what does the client want this function for? 
+	info.m_vecSpread = VECTOR_CONE_1DEGREES * GetActiveWeapon()->GetPrimaryBulletSpread();
+#endif // CLIENT_DLL
+
+	pPlayer->FireBullets( info );
+
+	if (m_iClip1 < GetPrimaryAmmoDrain() && pPlayer->GetAmmoCount(m_iPrimaryAmmoType[INDEX_CARRY]) <= 0)
+	{
+		// HEV suit - indicate out of ammo condition
+		pPlayer->SetSuitUpdate("!HEV_AMO0", FALSE, 0); 
+	}
+
+	//Add our view kick in
+	AddViewKick();
+	PostFirePrimaryShot();
+}
+
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void CBaseCombatWeapon::PreSecondaryAttack( void )
+{
+	// Only the player fires this way so we can cast
+	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
+
+	if (!pPlayer)
+		return;
+
+	if ( SecondaryUsesPrimaryAmmo() )
+	{
+		if ( UsesClipsForAmmo1() )
+		{
+			if ( m_iClip1 < GetSecondaryAmmoDrain() && m_iClip1 >= GetPrimaryAmmoDrain() )
+			{
+				FirePrimaryAttack();
+				return;
+			}
+		}
+		else
+		{
+			if ( GetPrimaryAmmoCount() < GetSecondaryAmmoDrain() && GetPrimaryAmmoCount() >= GetPrimaryAmmoDrain() )
+			{
+				FirePrimaryAttack();
+				return;
+			}
+		}
+	}
+
+	FireSecondaryAttack();
+}
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void CBaseCombatWeapon::FireSecondaryAttack( void )
+{
+	m_flNextPrimaryAttack = gpGlobals->curtime + GetSecondaryFireRate(); 
+	m_flNextSecondaryAttack = gpGlobals->curtime + GetSecondaryFireInterval();
+
+	if ( GetSecondaryFireIntervalSemiAuto() > 0.0f )
+		m_flSoonestSecondaryAttack = gpGlobals->curtime + GetSecondaryFireIntervalSemiAuto();
+
+	if ( GetSecondarySoundPerAttack() )
+		WeaponSound(GetSecondaryWeaponSound());
+
+	// If the attack has a single fire event, it has no length. Just fire it and return.
+	if ( GetSecondaryFireCount() <= 1 )
+	{
+		FireSecondaryShot();
+		PostSecondaryAttack();
+		return;
+	}
+
+	// If the attack has multiple fire events, extend the next time the player can shoot to
+	// encompass the entirety of the attack.
+	m_flNextPrimaryAttack += GetSecondaryAttackTime();
+	m_flNextSecondaryAttack += GetSecondaryAttackTime();
+	m_flSoonestSecondaryAttack += GetSecondaryAttackTime();
+
+	// Set this to true as we're going to be doing an attack for a period of time.
+	m_bInAttack = true;
+	m_iFireCount2 = GetSecondaryFireCount();
+
+	FireSecondaryShot();
+	SetThink( &CBaseCombatWeapon::FireSecondaryShot );
+
+	// Pick up the rest of the burst through the think function.
+	SetNextThink( gpGlobals->curtime + GetSecondaryFireRate() );
+}
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void CBaseCombatWeapon::PostSecondaryAttack( void )
+{
+	if ( GetSecondaryAmmoDrainPerAttack() )
+		DrainSecondaryAmmoShot();
+}
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+bool CBaseCombatWeapon::SecondaryShotConditions( void )
+{
+	if ( m_bInAttack )
+	{
+		if( m_iFireCount2 == 0 )
+		{
+			SetThink(NULL);
+			m_bInAttack = false;
+		}
+		else if ( (SecondaryUsesPrimaryAmmo() ? (UsesClipsForAmmo1() && m_iClip1 < GetSecondaryAmmoDrain()) : (UsesClipsForAmmo2() && m_iClip2 < GetSecondaryAmmoDrain())) ) 
+		{
+			SetThink(NULL);
+			m_bInAttack = false;
+			Reload();
+		}
+		else
+		{
+			m_iFireCount2--;
+			SetNextThink( gpGlobals->curtime + GetSecondaryFireRate() );
+
+			return true;
+		}
+
+		PostSecondaryAttack();
+		return false;
+	}
+	if ( (SecondaryUsesPrimaryAmmo() ? (UsesClipsForAmmo1() && m_iClip1 < GetSecondaryAmmoDrain()) : (UsesClipsForAmmo2() && m_iClip2 < GetSecondaryAmmoDrain())) ) 
+	{
+		Reload();
+		return false;
+	}
+
+	return true;
+}
+//-----------------------------------------------------------------------------
+// Purpose: Default implementation for a weapons secondaryattack
+// Assumes SecondaryUsesPrimaryAmmo is true.
+//-----------------------------------------------------------------------------
+void CBaseCombatWeapon::FireSecondaryShot( void )
+{
+	// Only the player fires this way so we can cast
+	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
+	if (!pPlayer)
+		return;
+
+	if ( !SecondaryShotConditions() )
+		return;
+
+	pPlayer->DoMuzzleFlash();
+
+	SendWeaponAnim( GetSecondaryAttackActivity() );
+
+	// player "shoot" animation
+	pPlayer->SetAnimation( PLAYER_ATTACK1 );
+
+	if ( !GetSecondarySoundPerAttack() )
+		WeaponSound(GetSecondaryWeaponSound());
+
+	if ( !GetSecondaryAmmoDrainPerAttack() )
+		DrainSecondaryAmmoShot();
+
+	FireBulletsInfo_t info;
+	info.m_vecSrc	 = pPlayer->Weapon_ShootPosition( );
+	info.m_vecDirShooting = pPlayer->GetAutoaimVector( AUTOAIM_SCALE_DEFAULT );
+	info.m_iShots = GetSecondaryBulletCount();
+	info.m_flDistance = MAX_TRACE_LENGTH;
+	info.m_iAmmoType = m_iPrimaryAmmoType[INDEX_BASE];
+	info.m_iTracerFreq = hl2r_bullet_tracer_freq.GetInt();
+
+#if !defined( CLIENT_DLL )
+	// Fire the bullets
+	info.m_vecSpread = pPlayer->GetAttackSpread( false, this );
+#else
+	//!!!HACKHACK - what does the client want this function for? 
+	info.m_vecSpread = VECTOR_CONE_1DEGREES * GetActiveWeapon()->GetSecondaryBulletSpread();
+#endif // CLIENT_DLL
+
+	pPlayer->FireBullets( info );
+
+	if (m_iClip1 < GetSecondaryAmmoDrain() && pPlayer->GetAmmoCount(m_iPrimaryAmmoType[INDEX_CARRY]) <= 0)
+	{
+		// HEV suit - indicate out of ammo condition
+		pPlayer->SetSuitUpdate("!HEV_AMO0", FALSE, 0); 
+	}
+
+	//Add our view kick in
+	AddViewKick();
+	PostFireSecondaryShot();
+}
 //-----------------------------------------------------------------------------
 // Purpose: Primary fire button attack
 //-----------------------------------------------------------------------------
@@ -2494,7 +2989,7 @@ void CBaseCombatWeapon::PrimaryAttack( void )
 	// To make the firing framerate independent, we may have to fire more than one bullet here on low-framerate systems, 
 	// especially if the weapon we're firing has a really fast rate of fire.
 	info.m_iShots = 0;
-	float fireRate = GetFireRate();
+	float fireRate = GetPrimaryFireRate();
 
 	while ( m_flNextPrimaryAttack <= gpGlobals->curtime )
 	{
@@ -2527,7 +3022,7 @@ void CBaseCombatWeapon::PrimaryAttack( void )
 	info.m_vecSpread = pPlayer->GetAttackSpread( this );
 #else
 	//!!!HACKHACK - what does the client want this function for? 
-	info.m_vecSpread = GetActiveWeapon()->GetBulletSpread();
+	info.m_vecSpread = GetActiveWeapon()->GetPrimaryBulletSpread();
 #endif // CLIENT_DLL
 
 	pPlayer->FireBullets( info );

@@ -1898,6 +1898,9 @@
     <ClInclude Include="..\..\game\shared\hl2r\hl2r_utils.h">
       <Filter>Source Files\HL2R\vgui</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\game\shared\hl2r\weapon_parameter.h">
+      <Filter>Source Files\HL2R\vgui</Filter>
+    </ClInclude>
     <ClInclude Include="hl2r\vgui_controls\DisclaimerBox.h">
       <Filter>Source Files\HL2R\vgui\vgui_controls</Filter>
     </ClInclude>
@@ -3236,6 +3239,9 @@
       <Filter>Source Files\HL2R\vgui</Filter>
     </ClCompile>
     <ClCompile Include="..\..\game\shared\hl2r\hl2r_utils.cpp">
+      <Filter>Source Files\HL2R\vgui</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\game\shared\hl2r\weapon_parameter.cpp">
       <Filter>Source Files\HL2R\vgui</Filter>
     </ClCompile>
     <ClCompile Include="hl2r\vgui_controls\DisclaimerBox.cpp">

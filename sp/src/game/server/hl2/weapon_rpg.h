@@ -183,7 +183,6 @@ public:
 	void	Precache( void );
 
 	void	PrimaryAttack( void );
-	virtual float GetFireRate( void ) { return 1; };
 	void	ItemPostFrame( void );
 
 	void	Activate( void );

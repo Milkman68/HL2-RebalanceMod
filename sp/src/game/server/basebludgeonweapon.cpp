@@ -376,7 +376,7 @@ void CBaseHLBludgeonWeapon::Swing( int bIsSecondary )
 	SendWeaponAnim( nHitActivity );
 
 	//Setup our next attack times
-	m_flNextPrimaryAttack = gpGlobals->curtime + GetFireRate();
+	m_flNextPrimaryAttack = gpGlobals->curtime + GetPrimaryFireRate();
 	m_flNextSecondaryAttack = gpGlobals->curtime + SequenceDuration();
 
 	//Play swing sound

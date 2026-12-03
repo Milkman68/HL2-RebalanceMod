@@ -39,7 +39,8 @@ public:
 	
 	void	Precache( void );
 	void	AddViewKick( void );
-	void	SecondaryAttack( void );
+	void	FireSecondaryShot( void );
+
 #ifndef USE_NEW_PROFICIENCY_SYSTEM
 	int		GetMinBurst() { return 4; }
 	int		GetMaxBurst() { return 5; }
@@ -51,18 +52,10 @@ public:
 
 	virtual void Equip( CBaseCombatCharacter *pOwner );
 	bool	Reload( void );
-
-	float	GetFireRate( void ) 
-	{ return 0.06f; }	// 13.3hz
 	int		CapabilitiesGet( void ) { return bits_CAP_WEAPON_RANGE_ATTACK1; }
 	int 	WeaponRangeAttack2Condition( float flDot, float flDist );
 	Activity	GetPrimaryAttackActivity( void );
 
-	virtual const Vector& GetBulletSpread( void )
-	{
-		static const Vector cone = VECTOR_CONE_7DEGREES / 2; // 3.5
-		return cone;
-	}
 #ifndef USE_NEW_PROFICIENCY_SYSTEM
 	const WeaponProficiencyInfo_t *GetProficiencyValues();
 #endif
@@ -193,7 +186,7 @@ void CWeaponSMG1::FireNPCPrimaryAttack( CBaseCombatCharacter *pOperator, Vector 
 	WeaponSoundRealtime( SINGLE_NPC );
 
 	CSoundEnt::InsertSound( SOUND_COMBAT|SOUND_CONTEXT_GUNFIRE, pOperator->GetAbsOrigin(), SOUNDENT_VOLUME_MACHINEGUN, 0.2, pOperator, SOUNDENT_CHANNEL_WEAPON, pOperator->GetEnemy() );
-	pOperator->FireBullets( 1, vecShootOrigin, vecShootDir, VECTOR_CONE_PRECALCULATED,
+	pOperator->FireBullets( GetNpcBulletCount(), vecShootOrigin, vecShootDir, GetNpcBulletSpread(),
 		MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 1, entindex(), 0 );
 
 	pOperator->DoMuzzleFlash();
@@ -337,12 +330,15 @@ void CWeaponSMG1::AddViewKick( void )
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
-void CWeaponSMG1::SecondaryAttack( void )
+void CWeaponSMG1::FireSecondaryShot( void )
 {
 	// Only the player fires this way so we can cast
 	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
 	
 	if ( pPlayer == NULL )
+		return;
+
+	if ( !SecondaryShotConditions() )
 		return;
 
 	QAngle viewPunch = QAngle( -5, random->RandomFloat(-2.0, 2.0), 0 );
@@ -363,7 +359,8 @@ void CWeaponSMG1::SecondaryAttack( void )
 		m_bInReload = false;
 
 	// MUST call sound before removing a round from the clip of a CMachineGun
-	BaseClass::WeaponSound( WPN_DOUBLE );
+	if ( !GetSecondarySoundPerAttack() )
+		BaseClass::WeaponSound( WPN_DOUBLE );
 
 	pPlayer->RumbleEffect( RUMBLE_357, 0, RUMBLE_FLAGS_NONE );
 
@@ -391,20 +388,11 @@ void CWeaponSMG1::SecondaryAttack( void )
 	// player "shoot" animation
 	pPlayer->SetAnimation( PLAYER_ATTACK1 );
 
-	// Decrease ammo
-	pPlayer->RemoveAmmo( 1, m_iSecondaryAmmoType );
-
-	// Can shoot again immediately
-	m_flNextPrimaryAttack = gpGlobals->curtime + 0.5f;
-
-	// Can blow up after a short delay (so have time to release mouse button)
-	m_flNextSecondaryAttack = gpGlobals->curtime + 1.0f;
+	if ( !GetSecondaryAmmoDrainPerAttack() )
+		DrainSecondaryAmmoShot();
 
 	// Register a muzzleflash for the AI.
 	pPlayer->SetMuzzleFlashTime( gpGlobals->curtime + 0.5 );	
-
-	m_iSecondaryAttacks++;
-	gamestats->Event_WeaponFired( pPlayer, false, GetClassname() );
 }
 
 #define	COMBINE_MIN_GRENADE_CLEAR_DIST 512

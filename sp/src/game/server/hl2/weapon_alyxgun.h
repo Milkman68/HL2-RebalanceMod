@@ -36,7 +36,7 @@ public:
 
 	virtual void Equip( CBaseCombatCharacter *pOwner );
 
-	float	GetFireRate( void );
+//	float	GetFireRate( void );
 	int		GetBurstSize( void ) { return 4; }
 	float	GetBurstCycleRate( void ) { return 0.2; }
 
@@ -44,7 +44,7 @@ public:
 	int		WeaponRangeAttack1Condition( float flDot, float flDist );
 	int		WeaponRangeAttack2Condition( float flDot, float flDist );
 
-	virtual const Vector& GetBulletSpread( void );
+	//virtual const Vector& GetBulletSpread( void );
 
 	void FireNPCPrimaryAttack( CBaseCombatCharacter *pOperator, bool bUseWeaponAngles );
 

@@ -38,11 +38,11 @@ public:
 
 	int CapabilitiesGet( void ) { return bits_CAP_WEAPON_RANGE_ATTACK1; }
 
-	virtual const Vector& GetBulletSpread( void )
+	/*virtual const Vector& GetBulletSpread( void )
 	{
 		static Vector cone = vec3_origin;
 		return cone;
-	}
+	}*/
 
 #ifndef USE_NEW_PROFICIENCY_SYSTEM
 	virtual int				GetMinBurst() { return 1; }
@@ -57,7 +57,7 @@ public:
 	void CheckHolsterReload( void );
 	void Pump( void );
 	void DryFire( void );
-	virtual float GetFireRate( void ) { return 1.0; };
+//	virtual float GetFireRate( void ) { return 1.0; };
 #ifndef USE_NEW_PROFICIENCY_SYSTEM
 	virtual float			GetMinRestTime() { return 1.0; }
 	virtual float			GetMaxRestTime() { return 1.5; }
@@ -129,7 +129,7 @@ void CWeaponAnnabelle::Operator_HandleAnimEvent( animevent_t *pEvent, CBaseComba
 			m_iClip1 = m_iClip1 - 1;
 
 			vecShootDir = npc->GetActualShootTrajectory( vecShootOrigin );
-			pOperator->FireBullets( 1, vecShootOrigin, vecShootDir, VECTOR_CONE_PRECALCULATED, MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 0 );
+			pOperator->FireBullets( GetNpcBulletCount(), vecShootOrigin, vecShootDir, GetNpcBulletSpread(), MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 0 );
 		}
 		break;
 

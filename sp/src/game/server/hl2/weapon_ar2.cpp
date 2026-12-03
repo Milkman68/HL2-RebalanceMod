@@ -34,7 +34,6 @@
 ConVar sk_weapon_ar2_alt_fire_radius( "sk_weapon_ar2_alt_fire_radius", "10" );
 ConVar sk_weapon_ar2_alt_fire_duration( "sk_weapon_ar2_alt_fire_duration", "2" );
 ConVar sk_weapon_ar2_alt_fire_mass( "sk_weapon_ar2_alt_fire_mass", "150" );
-ConVar sk_weapon_ar2_burst_fire( "sk_weapon_ar2_burst_fire", "1" );
 
 ConVar sk_plr_weapon_ar2_alt_fire_speed( "sk_plr_weapon_ar2_alt_fire_speed", "1000" );
 ConVar sk_npc_weapon_ar2_alt_fire_speed( "sk_npc_weapon_ar2_alt_fire_speed", "1000" );
@@ -133,13 +132,14 @@ void CWeaponAR2::Precache( void )
 //-----------------------------------------------------------------------------
 // Purpose:
 //-----------------------------------------------------------------------------
-float CWeaponAR2::GetFireRate( void ) 
+/*float CWeaponAR2::GetFireRate( void ) 
 { 
 	return 0.09f; 
-}
+}*/
 //-----------------------------------------------------------------------------
 // Purpose:
 //-----------------------------------------------------------------------------
+/*
 const Vector& CWeaponAR2::GetBulletSpread( void )
 {
 	static Vector cone;
@@ -149,19 +149,17 @@ const Vector& CWeaponAR2::GetBulletSpread( void )
 		cone = VECTOR_CONE_1DEGREES;
 
 	return cone;
-}
+}*/
 //-----------------------------------------------------------------------------
 // Purpose: Handle grenade detonate in-air (even when no ammo is left)
 //-----------------------------------------------------------------------------
 void CWeaponAR2::ItemPostFrame( void )
 {
-	m_iFireMode = sk_weapon_ar2_burst_fire.GetBool() ? FIREMODE_3RNDBURST : FIREMODE_FULLAUTO;
-
 	// See if we need to fire off our secondary round
-	if ( m_bShotDelayed )
+	if ( !m_bInAttack && m_bShotDelayed )
 	{
 		if( gpGlobals->curtime > m_flDelayedFire )
-			DelayedAttack();
+			FireSecondaryAttack();
 
 		CBasePlayer *pOwner = ToBasePlayer( GetOwner() );
 		if ( pOwner)
@@ -216,6 +214,7 @@ Activity CWeaponAR2::GetPrimaryAttackActivity( void )
 // Input  : &tr - 
 //			nDamageType - 
 //-----------------------------------------------------------------------------
+/*
 void CWeaponAR2::DoImpactEffect( trace_t &tr, int nDamageType )
 {
 	CEffectData data;
@@ -227,28 +226,66 @@ void CWeaponAR2::DoImpactEffect( trace_t &tr, int nDamageType )
 
 	BaseClass::DoImpactEffect( tr, nDamageType );
 }
-
+*/
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
-void CWeaponAR2::DelayedAttack( void )
+void CWeaponAR2::PreSecondaryAttack( void )
+{
+	if ( m_bShotDelayed )
+		return;
+
+	// Cannot fire underwater
+	if ( GetOwner() && GetOwner()->GetWaterLevel() == 3 )
+	{
+		SendWeaponAnim( ACT_VM_DRYFIRE );
+		BaseClass::WeaponSound( EMPTY );
+		m_flNextSecondaryAttack = gpGlobals->curtime + 0.5f;
+		return;
+	}
+
+	m_bShotDelayed = true;
+	m_flNextPrimaryAttack = m_flNextSecondaryAttack = m_flDelayedFire = gpGlobals->curtime + GetChargeTime();
+
+	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
+	if( pPlayer )
+	{
+		pPlayer->RumbleEffect(RUMBLE_AR2_ALT_FIRE, 0, RUMBLE_FLAG_RESTART );
+	}
+
+	SendWeaponAnim( ACT_VM_FIDGET );
+	WeaponSound( SPECIAL1 );
+}
+//-----------------------------------------------------------------------------
+// Purpose: 
+//-----------------------------------------------------------------------------
+void CWeaponAR2::PostSecondaryAttack( void )
 {
 	m_bShotDelayed = false;
-	
+	BaseClass::PostSecondaryAttack();
+}
+//-----------------------------------------------------------------------------
+// Purpose: 
+//-----------------------------------------------------------------------------
+void CWeaponAR2::FireSecondaryShot( void )
+{
 	CBasePlayer *pOwner = ToBasePlayer( GetOwner() );
 	
 	if ( pOwner == NULL )
 		return;
 
+	if ( !SecondaryShotConditions() )
+		return;
+
 	// Deplete the clip completely
 	SendWeaponAnim( ACT_VM_SECONDARYATTACK );
-	m_flNextSecondaryAttack = pOwner->m_flNextAttack = gpGlobals->curtime + SequenceDuration();
 
 	// Register a muzzleflash for the AI
 	pOwner->DoMuzzleFlash();
 	pOwner->SetMuzzleFlashTime( gpGlobals->curtime + 0.5 );
 	
-	WeaponSound( WPN_DOUBLE );
+	if ( !GetSecondarySoundPerAttack() )
+		WeaponSound( WPN_DOUBLE );
 
 	pOwner->RumbleEffect(RUMBLE_SHOTGUN_DOUBLE, 0, RUMBLE_FLAG_RESTART );
 
@@ -258,14 +295,14 @@ void CWeaponAR2::DelayedAttack( void )
 	Vector impactPoint = vecSrc + ( vecAiming * MAX_TRACE_LENGTH );
 
 	// Fire the bullets
-	Vector vecVelocity = vecAiming * sk_plr_weapon_ar2_alt_fire_speed.GetFloat();
+	Vector vecVelocity = vecAiming * GetSecondaryProjectileSpeed();
 
 	// Fire the combine ball
 	CreateCombineBall(	vecSrc, 
 						vecVelocity, 
 						sk_weapon_ar2_alt_fire_radius.GetFloat(), 
 						sk_weapon_ar2_alt_fire_mass.GetFloat(),
-						sk_weapon_ar2_alt_fire_duration.GetFloat(),
+						GetSecondaryTimer(),
 						pOwner );
 
 	// View effects
@@ -284,46 +321,8 @@ void CWeaponAR2::DelayedAttack( void )
 	pOwner->ViewPunch( QAngle( random->RandomInt( -8, -12 ), random->RandomInt( 1, 2 ), 0 ) );
 
 	// Decrease ammo
-	pOwner->RemoveAmmo( 1, m_iSecondaryAmmoType );
-
-	// Can shoot again immediately
-	m_flNextPrimaryAttack = gpGlobals->curtime + 0.50f;
-
-	// Can blow up after a short delay (so have time to release mouse button)
-	m_flNextSecondaryAttack = gpGlobals->curtime + 1.0f;
-}
-
-//-----------------------------------------------------------------------------
-// Purpose: 
-//-----------------------------------------------------------------------------
-void CWeaponAR2::SecondaryAttack( void )
-{
-	if ( m_bShotDelayed )
-		return;
-
-	// Cannot fire underwater
-	if ( GetOwner() && GetOwner()->GetWaterLevel() == 3 )
-	{
-		SendWeaponAnim( ACT_VM_DRYFIRE );
-		BaseClass::WeaponSound( EMPTY );
-		m_flNextSecondaryAttack = gpGlobals->curtime + 0.5f;
-		return;
-	}
-
-	m_bShotDelayed = true;
-	m_flNextPrimaryAttack = m_flNextSecondaryAttack = m_flDelayedFire = gpGlobals->curtime + 0.5f;
-
-	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
-	if( pPlayer )
-	{
-		pPlayer->RumbleEffect(RUMBLE_AR2_ALT_FIRE, 0, RUMBLE_FLAG_RESTART );
-	}
-
-	SendWeaponAnim( ACT_VM_FIDGET );
-	WeaponSound( SPECIAL1 );
-
-	m_iSecondaryAttacks++;
-	gamestats->Event_WeaponFired( pPlayer, false, GetClassname() );
+	if ( !GetSecondaryAmmoDrainPerAttack() )
+		DrainSecondaryAmmoShot();
 }
 
 //-----------------------------------------------------------------------------
@@ -376,7 +375,7 @@ void CWeaponAR2::FireNPCPrimaryAttack( CBaseCombatCharacter *pOperator, bool bUs
 
 	CSoundEnt::InsertSound( SOUND_COMBAT|SOUND_CONTEXT_GUNFIRE, pOperator->GetAbsOrigin(), SOUNDENT_VOLUME_MACHINEGUN, 0.2, pOperator, SOUNDENT_CHANNEL_WEAPON, pOperator->GetEnemy() );
 
-	pOperator->FireBullets( 1, vecShootOrigin, vecShootDir, VECTOR_CONE_PRECALCULATED, MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 1 );
+	pOperator->FireBullets( GetNpcBulletCount(), vecShootOrigin, vecShootDir, GetNpcBulletSpread(), MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 1 );
 
 	// NOTENOTE: This is overriden on the client-side
 	pOperator->DoMuzzleFlash();
@@ -437,11 +436,11 @@ void CWeaponAR2::FireNPCSecondaryAttack( CBaseCombatCharacter *pOperator, bool b
 	Vector impactPoint = vecSrc + ( vecAiming * MAX_TRACE_LENGTH );
 
 	float flAmmoRatio = 1.0f;
-	float flDuration = RemapValClamped( flAmmoRatio, 0.0f, 1.0f, 0.5f, sk_weapon_ar2_alt_fire_duration.GetFloat() );
+	float flDuration = GetNpcTimer(); /*RemapValClamped( flAmmoRatio, 0.0f, 1.0f, 0.5f, sk_weapon_ar2_alt_fire_duration.GetFloat() );*/ // I have no clue what this means.
 	float flRadius = RemapValClamped( flAmmoRatio, 0.0f, 1.0f, 4.0f, sk_weapon_ar2_alt_fire_radius.GetFloat() );
 
 	// Fire the bullets
-	Vector vecVelocity = vecAiming * sk_npc_weapon_ar2_alt_fire_speed.GetFloat(); // i changed this
+	Vector vecVelocity = vecAiming * GetNpcProjectileSpeed(); // i changed this
 
 	// Fire the combine ball
 	CreateCombineBall(	vecSrc, 

@@ -35,7 +35,7 @@ public:
 	CWeaponCrowbar();
 
 	float		GetRange( void );
-	float		GetFireRate( void );
+//	float		GetFireRate( void );
 
 	void		AddViewKick( void );
 	float		GetDamageForActivity( Activity hitActivity );

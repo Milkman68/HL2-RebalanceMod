@@ -202,6 +202,9 @@ public:
 	virtual bool			VisibleInWeaponSelection( void );
 	virtual bool			HasAmmo( void );
 
+	virtual int				PrimaryFireAmmoDrain( void );
+	virtual int				SecondaryFireAmmoDrain( void );
+
 	// Weapon Pickup For Player
 	virtual void			SetPickupTouch( void );
 	virtual void 			DefaultTouch( CBaseEntity *pOther );	// default weapon touch
@@ -239,7 +242,7 @@ public:
 	bool					UsesSecondaryAmmo( void );					// returns true if the weapon actually uses secondary ammo
 	void					GiveDefaultAmmo( void );
 	
-	virtual bool			CanHolster( void ) { return TRUE; };		// returns true if the weapon can be holstered
+	virtual bool			CanHolster( void ) { return !m_bInAttack; };	// returns true if the weapon can be holstered
 	virtual bool			DefaultDeploy( char *szViewModel, char *szWeaponModel, int iActivity, char *szAnimExt );
 	virtual bool			CanDeploy( void ) { return true; }			// return true if the weapon's allowed to deploy
 	virtual bool			Deploy( void );								// returns true is deploy was successful
@@ -292,6 +295,33 @@ public:
 	virtual void			PrimaryAttack( void );						// do "+ATTACK"
 	virtual void			SecondaryAttack( void ) { return; }			// do "+ATTACK2"
 
+	virtual bool			UseStagedAttackSystem( void ) { return false; }
+
+	// New Weapon firing
+
+
+	// Primary attacks:
+	virtual void			PrePrimaryAttack( void );
+	virtual void			FirePrimaryAttack( void );
+	virtual void			PostPrimaryAttack( void );
+
+	// Primary shots:
+	virtual bool			PrimaryShotConditions( void );
+	virtual void			FirePrimaryShot( void );
+	virtual void			PostFirePrimaryShot( void ) {};
+
+
+	// Secondary attacks:
+	virtual void			PreSecondaryAttack( void );
+	virtual void			FireSecondaryAttack( void );
+	virtual void			PostSecondaryAttack( void );
+
+	// Secondary shots:
+	virtual bool			SecondaryShotConditions( void );
+	virtual void			FireSecondaryShot( void );
+	virtual void			PostFireSecondaryShot( void ) {};
+
+
 	// Firing animations
 	virtual Activity		GetPrimaryAttackActivity( void );
 	virtual Activity		GetSecondaryAttackActivity( void );
@@ -300,16 +330,16 @@ public:
 
 	// Bullet launch information
 	virtual int				GetBulletType( void );
-	virtual const Vector&	GetBulletSpread( void );
+//	virtual const Vector&	GetBulletSpread( void );
 
 #ifndef USE_NEW_PROFICIENCY_SYSTEM
 	virtual Vector			GetBulletSpread( WeaponProficiency_t proficiency )		{ return GetBulletSpread(); }
 	virtual float			GetSpreadBias( WeaponProficiency_t proficiency )			{ return 1.0; }
 #else
-	virtual float			GetSpreadBias( void )			{ return 1.0; }
+//	virtual float			GetSpreadBias( void )			{ return 1.0; }
 #endif
 
-	virtual float			GetFireRate( void );
+//	virtual float			GetFireRate( void );
 
 #ifndef USE_NEW_PROFICIENCY_SYSTEM
 	virtual int				GetMinBurst() { return 1; }
@@ -322,9 +352,9 @@ public:
 	virtual float			GetMinRestTime()	{ return GetProficiencyValue(PROF_MIN_BURST_TIME,					0.3); }
 	virtual float			GetMaxRestTime()	{ return GetProficiencyValue(PROF_MAX_BURST_TIME,					0.6); }
 
-	virtual float			GetNpcFireRate()	{ return GetFireRate() * GetProficiencyValue(PROF_FIRERATE_SCALE,	1.0); }
-	virtual Vector			GetNpcSpread()		{ return GetBulletSpread() * GetProficiencyValue(PROF_SPREAD_SCALE, 1.0); }
-	virtual float			GetNpcBias()		{ return GetSpreadBias() *  GetProficiencyValue(PROF_SPREAD_BIAS_SCALE,	1.0); }
+	virtual float			GetNpcFireRate_Adjusted()	{ return GetNpcFireRate() * GetProficiencyValue(PROF_FIRERATE_SCALE,	1.0); }
+	virtual Vector			GetNpcSpread()		{ return GetNpcBulletSpread() * GetProficiencyValue(PROF_SPREAD_SCALE, 1.0); }
+	virtual float			GetNpcBias()		{ return GetNpcSpreadBias() *  GetProficiencyValue(PROF_SPREAD_BIAS_SCALE,	1.0); }
 #endif
 
 	virtual int				GetRandomBurst() { return random->RandomInt( GetMinBurst(), GetMaxBurst() ); }
@@ -334,16 +364,48 @@ public:
 	virtual const WeaponProficiencyInfo_t *GetProficiencyValues();
 #endif
 
-	virtual float			GetScriptFireRate( WpnData_FireRateIndex_t index ) { return GetWpnData().flFireRate[index]; }
-	virtual int				GetScriptShotCount( WpnData_ShotCount_t index ) { return GetWpnData().iShotCount[index]; }
-	virtual Vector			GetScriptBulletSpread( WpnData_SpreadIndex_t index ) { return GetWpnData().m_SpreadCone[index]; }
+	const char				*GetTracerType( void ) { return GetWpnData().aTracerType; }
+#ifndef CLIENT_DLL
+	void					DoImpactEffect( trace_t &tr, int nDamageType );
+#endif
+		
+#define ADD_PARAMETER( name, valuename, returntype, returnfunc, accessor, printdebug)																							\
+	virtual returntype			GetPrimary ##name##( int index = 0 )	{ return (returntype)(GetWpnData().returnfunc(TYPE_PRIMARY, valuename, index, printdebug)accessor); }		\
+	virtual returntype			GetSecondary ##name##( int index = 0 )	{ return (returntype)(GetWpnData().returnfunc(TYPE_SECONDARY, valuename, index, printdebug)accessor); }		\
+	virtual returntype			GetNpc ##name##( int index = 0 )		{ return (returntype)(GetWpnData().returnfunc(TYPE_NPC, valuename, index, printdebug)accessor); }
+		
+#define ADD_PARAMETER_PLAYER_ONLY( name, valuename, returntype, returnfunc, accessor, printdebug)																		\
+	virtual returntype			GetPrimary ##name##( int index = 0 )	{ return (returntype)(GetWpnData().returnfunc(TYPE_PRIMARY, valuename, index)accessor); }		\
+	virtual returntype			GetSecondary ##name##( int index = 0 )	{ return (returntype)(GetWpnData().returnfunc(TYPE_SECONDARY, valuename, index)accessor); }		\
+		
+#define ADD_PARAMETER_SECONDARY_ONLY( name, valuename, returntype, returnfunc, accessor, printdebug)														\
+	virtual returntype			Get ##name##( int index = 0 )	{ return (returntype)(GetWpnData().returnfunc(TYPE_SECONDARY, valuename, index)accessor); }	\
+		
+#define ADD_PARAMETER_PRIMARY_ONLY( name, valuename, returntype, returnfunc, accessor, printdebug)														\
+	virtual returntype			Get ##name##( int index = 0 )	{ return (returntype)(GetWpnData().returnfunc(TYPE_SECONDARY, valuename, index)accessor); }	\
+	
+	ADD_PARAMETER_PLAYER_ONLY(FireCount,				"firecount",					int,		GetScriptInt,,			true)
+	ADD_PARAMETER_PLAYER_ONLY(FireInterval,				"fireinterval",					float,		GetScriptFloat,,		true)
+	ADD_PARAMETER_PLAYER_ONLY(FireIntervalSemiAuto,		"fireinterval_semiauto",		float,		GetScriptFloat,,		true)
+	ADD_PARAMETER_PLAYER_ONLY(FireIntervalAddAnimTime,	"fireinterval_add_animtime",	bool,		GetScriptBool,,			true)
+	ADD_PARAMETER(FireRate,								"firerate",						float,		GetScriptFloat,,		true)
+	ADD_PARAMETER(BulletCount,							"bullets",						int,		GetScriptInt,,			true)
+	ADD_PARAMETER(AmmoDrain,							"ammo_drain",					int,		GetScriptInt,,			true)
+	ADD_PARAMETER(AmmoDrainPerAttack,					"ammo_drain_per_attack",		bool,		GetScriptBool,,			true)
+	ADD_PARAMETER(SoundPerAttack,						"sound_per_attack",				bool,		GetScriptBool,,			true)
+	ADD_PARAMETER(BulletSpread,							"spreadcone",					Vector,		GetScriptVector3,,		true)
+	ADD_PARAMETER(SpreadBias,							"spreadcone",					float,		GetScriptVector3, .z,	true)
 
-	virtual QAngle			ViewPunchImpulse( WpnData_ViewPunchTypes_t index );
-	virtual QAngle			ViewPunchImpulseProgressive( WpnData_ViewPunchTypes_t index1, WpnData_ViewPunchTypes_t index2, float perc );
+	virtual float			GetPrimaryAttackTime( void );
+	virtual float			GetSecondaryAttackTime( void );
 
-	virtual float			ViewPunchResetScale( WpnData_ViewPunchTypes_t index );
-	virtual float			ViewPunchResetScaleProgressive( WpnData_ViewPunchTypes_t index1, WpnData_ViewPunchTypes_t index2, float perc );
+	virtual void			DrainPrimaryAmmoShot( void );
+	virtual void			DrainSecondaryAmmoShot( void );
 
+	virtual bool			SecondaryUsesPrimaryAmmo( void ) { return false; };
+
+	virtual WeaponSound_t	GetPrimaryWeaponSound( void ) { return SINGLE; }
+	virtual WeaponSound_t	GetSecondaryWeaponSound( void ) { return WPN_DOUBLE; }
 
 	// Autoaim
 	virtual float			GetMaxAutoAimDeflection() { return 0.99f; }
@@ -387,7 +449,7 @@ public:
 
 public:
 	// Weapon info accessors for data in the weapon's data file
-	const FileWeaponInfo_t	&GetWpnData( void ) const;
+	/*const*/ FileWeaponInfo_t	&GetWpnData( void ) const;
 	virtual const char		*GetViewModel( int viewmodelindex = 0 ) const;
 	virtual const char		*GetWorldModel( void ) const;
 	virtual const char		*GetAnimPrefix( void ) const;
@@ -452,6 +514,7 @@ public:
 #if !defined( CLIENT_DLL )
 
 	DECLARE_DATADESC();
+
 	virtual void			FallInit( void );						// prepare to fall to the ground
 	virtual void			FallThink( void );						// make the weapon fall to the ground after spawning
 
@@ -600,6 +663,10 @@ public:
 	// Weapon firing
 	CNetworkVar( float, m_flNextPrimaryAttack );						// soonest time ItemPostFrame will call PrimaryAttack
 	CNetworkVar( float, m_flNextSecondaryAttack );					// soonest time ItemPostFrame will call SecondaryAttack
+
+	CNetworkVar( float, m_flSoonestPrimaryAttack );				// Fastest time a primary attack can happen if we're not holding the fire button
+	CNetworkVar( float, m_flSoonestSecondaryAttack )			// Fastest time a secondary attack can happen if we're not holding the fire button
+
 	CNetworkVar( float, m_flTimeWeaponIdle );							// soonest time ItemPostFrame will call WeaponIdle
 	// Weapon state
 	bool					m_bInReload;			// Are we in the middle of a reload;
@@ -754,6 +821,11 @@ public:
 	CNetworkVar( int, m_iSecondaryAmmoType );	// "secondary" ammo index into the ammo info array
 	CNetworkVar( int, m_iClip1 );				// number of shots left in the primary weapon clip, -1 it not used
 	CNetworkVar( int, m_iClip2 );				// number of shots left in the secondary weapon clip, -1 it not used
+
+	CNetworkVar( int, m_iFireCount1 );
+	CNetworkVar( int, m_iFireCount2 );
+	CNetworkVar( bool, m_bInAttack );
+
 	bool					m_bFiresUnderwater;		// true if this weapon can fire underwater
 	bool					m_bAltFiresUnderwater;		// true if this weapon can fire underwater
 	float					m_fMinRange1;			// What's the closest this weapon can be used?

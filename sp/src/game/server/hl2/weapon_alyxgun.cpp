@@ -129,13 +129,13 @@ void CWeaponAlyxGun::Equip( CBaseCombatCharacter *pOwner )
 	BaseClass::Equip( pOwner );
 }
 
-float CWeaponAlyxGun::GetFireRate( void ) 
+/*float CWeaponAlyxGun::GetFireRate( void ) 
 { 
 	if ( GetOwner() && GetOwner()->IsPlayer() && m_iFireMode == FIREMODE_3RNDBURST )
 		return 0.06;
 
 	return 0.1;
-}
+}*/
 //-----------------------------------------------------------------------------
 // Purpose: Try to encourage Alyx not to use her weapon at point blank range,
 //			but don't prevent her from defending herself if cornered.
@@ -237,11 +237,11 @@ void CWeaponAlyxGun::FireNPCPrimaryAttack( CBaseCombatCharacter *pOperator, bool
 
 	if( hl2_episodic.GetBool() )
 	{
-		pOperator->FireBullets( 1, vecShootOrigin, vecShootDir, VECTOR_CONE_PRECALCULATED, MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 1 );
+		pOperator->FireBullets( GetNpcBulletCount(), vecShootOrigin, vecShootDir, GetNpcBulletSpread(), MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 1 );
 	}
 	else
 	{
-		pOperator->FireBullets( 1, vecShootOrigin, vecShootDir, VECTOR_CONE_PRECALCULATED, MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 2 );
+		pOperator->FireBullets( GetNpcBulletCount(), vecShootOrigin, vecShootDir, GetNpcBulletSpread(), MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 2 );
 	}
 
 	pOperator->DoMuzzleFlash();
@@ -307,6 +307,7 @@ bool IsAlyxInInjuredMode( void )
 }
 
 //-----------------------------------------------------------------------------
+/*
 const Vector& CWeaponAlyxGun::GetBulletSpread( void )
 {
 	static const Vector cone = VECTOR_CONE_2DEGREES;
@@ -317,7 +318,7 @@ const Vector& CWeaponAlyxGun::GetBulletSpread( void )
 
 	return cone;
 }
-
+*/
 //-----------------------------------------------------------------------------
 float CWeaponAlyxGun::GetMinRestTime( void )
 {

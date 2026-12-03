@@ -23,7 +23,6 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
-ConVar sk_deagle_style_357("sk_deagle_style_357", "0" );
 extern ConVar hl2r_new_screenshake_effects;
 
 //-----------------------------------------------------------------------------
@@ -37,14 +36,12 @@ public:
 
 	CWeapon357( void );
 	
-	void	ItemPostFrame( void );
+	bool	PrimaryShotConditions( void );
+	void	PostFirePrimaryShot( void );
 
-	void	PrimaryAttack( void );
 	void	Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator );
-	float 	GetActivityAnimSpeed( Activity ideal );
 
 	float	WeaponAutoAimScale()	{ return 0.6f; }
-	
 	int		CapabilitiesGet( void ) { return bits_CAP_WEAPON_RANGE_ATTACK1; }
 #ifndef USE_NEW_PROFICIENCY_SYSTEM
 	virtual int		GetMinBurst(){ return 1;}
@@ -52,21 +49,19 @@ public:
 	virtual float	GetMinRestTime(){ return 0.75; };
 	virtual float	GetMaxRestTime(){ return 1.25; };
 #endif
-	virtual float 	GetFireRate(){ return 0.75; }
+//	virtual float 	GetFireRate(){ return 0.75; }
 	
 	void FireNPCPrimaryAttack( CBaseCombatCharacter *pOperator, Vector &vecShootOrigin, Vector &vecShootDir );
 	void Operator_ForceNPCFire( CBaseCombatCharacter *pOperator, bool bSecondary );
 	
-	virtual const Vector& GetBulletSpread( void )
+	/*virtual const Vector& GetBulletSpread( void )
 	{
 		static Vector cone = VECTOR_CONE_2DEGREES;
 		return cone;
-	}
+	}*/
 
 	DECLARE_SERVERCLASS();
 	DECLARE_DATADESC();
-private:
-float	m_flSoonestPrimaryAttack;
 
 DECLARE_ACTTABLE();
 };
@@ -170,7 +165,7 @@ void CWeapon357::FireNPCPrimaryAttack( CBaseCombatCharacter *pOperator, Vector &
 	CSoundEnt::InsertSound( SOUND_COMBAT|SOUND_CONTEXT_GUNFIRE, pOperator->GetAbsOrigin(), SOUNDENT_VOLUME_PISTOL, 0.2, pOperator, SOUNDENT_CHANNEL_WEAPON, pOperator->GetEnemy() );
 
 	WeaponSound( SINGLE_NPC );
-	pOperator->FireBullets( 1, vecShootOrigin, vecShootDir, VECTOR_CONE_PRECALCULATED, MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 1 );
+	pOperator->FireBullets( GetNpcBulletCount(), vecShootOrigin, vecShootDir, GetNpcBulletSpread(), MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 1 );
 	pOperator->DoMuzzleFlash();
 	m_iClip1 = m_iClip1 - 1;
 }
@@ -190,20 +185,10 @@ void CWeapon357::Operator_ForceNPCFire( CBaseCombatCharacter *pOperator, bool bS
 	FireNPCPrimaryAttack( pOperator, vecShootOrigin, vecShootDir );
 }
 //-----------------------------------------------------------------------------
-// Purpose:
+// Purpose: 
 //-----------------------------------------------------------------------------
-void CWeapon357::PrimaryAttack( void )
+bool CWeapon357::PrimaryShotConditions( void )
 {
-	// Only the player fires this way so we can cast
-	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
-	
-	m_flSoonestPrimaryAttack = gpGlobals->curtime + 0.25;
-
-	if ( !pPlayer )
-	{
-		return;
-	}
-
 	if ( m_iClip1 <= 0 )
 	{
 		if ( !m_bFireOnEmpty )
@@ -216,33 +201,28 @@ void CWeapon357::PrimaryAttack( void )
 			m_flNextPrimaryAttack = 0.15;
 		}
 
-		return;
+		return false;
 	}
 
-	m_iPrimaryAttacks++;
-	gamestats->Event_WeaponFired( pPlayer, true, GetClassname() );
+	return BaseClass::PrimaryShotConditions();
+}
+//-----------------------------------------------------------------------------
+// Purpose: 
+//-----------------------------------------------------------------------------
+void CWeapon357::PostFirePrimaryShot( void )
+{
+	// Only the player fires this way so we can cast
+	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
+	if ( !pPlayer )
+		return;
 
-	WeaponSound( SINGLE );
-	pPlayer->DoMuzzleFlash();
+	BaseClass::PostFirePrimaryShot();
 
-	SendWeaponAnim( ACT_VM_PRIMARYATTACK );
-	pPlayer->SetAnimation( PLAYER_ATTACK1 );
-
-	m_flNextPrimaryAttack = sk_deagle_style_357.GetBool() ? FLT_MAX : gpGlobals->curtime + 0.75;
-	m_flNextSecondaryAttack = gpGlobals->curtime + 0.75;
-
-	m_iClip1--;
-
-	Vector vecSrc		= pPlayer->Weapon_ShootPosition();
-	Vector vecAiming	= pPlayer->GetAutoaimVector( AUTOAIM_SCALE_DEFAULT );	
-
-	pPlayer->FireBullets( 1, vecSrc, vecAiming, vec3_origin, MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 1 );
-
+	// Register a muzzleflash for the AI
 	pPlayer->SetMuzzleFlashTime( gpGlobals->curtime + 0.5 );
 
 	//Disorient the player
 	QAngle viewPunch = QAngle( -4, random->RandomFloat( -2, 2 ), 0 );
-	
 
 	//Disorient the player
 	QAngle angles = pPlayer->GetLocalAngles();
@@ -258,33 +238,4 @@ void CWeapon357::PrimaryAttack( void )
 		UTIL_ScreenShake( pPlayer->GetAbsOrigin(), 4.0 * viewPunch.Length(), 150.0, 0.25, 128, SHAKE_START );
 
 	CSoundEnt::InsertSound( SOUND_COMBAT, GetAbsOrigin(), 600, 0.2, GetOwner() );
-
-	if ( !m_iClip1 && pPlayer->GetAmmoCount( m_iPrimaryAmmoType[INDEX_CARRY] ) <= 0 )
-	{
-		// HEV suit - indicate out of ammo condition
-		pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 ); 
-	}
-}
-void CWeapon357::ItemPostFrame( void )
-{ 
-	CBasePlayer *pOwner = ToBasePlayer( GetOwner() );
-	
-	bool m_bCanFire = m_flSoonestPrimaryAttack < gpGlobals->curtime;
-	
-	if ( ( ( pOwner->m_nButtons & IN_ATTACK ) == false && m_bCanFire ) && ( sk_deagle_style_357.GetBool() ) )
-	{
-		m_flNextPrimaryAttack = gpGlobals->curtime - 0.1f;
-		m_flSoonestPrimaryAttack = gpGlobals->curtime + 0.35;
-	}
-	
-	BaseClass::ItemPostFrame(); 
-}
-float CWeapon357::GetActivityAnimSpeed( Activity ideal )
-{
-	if ( ideal == ACT_VM_RELOAD && sk_deagle_style_357.GetBool() )
-	{
-		return 1.25;
-	}
-	
-	return BaseClass::GetActivityAnimSpeed(ideal); 
 }

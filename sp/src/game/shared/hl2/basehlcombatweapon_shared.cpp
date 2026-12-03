@@ -7,6 +7,7 @@
 #include "cbase.h"
 #include "basehlcombatweapon_shared.h"
 
+
 #include "hl2_player_shared.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
@@ -28,6 +29,8 @@ END_NETWORK_TABLE()
 #if !defined( CLIENT_DLL )
 
 #include "globalstate.h"
+#include "gamestats.h"
+#include "soundent.h"
 
 //---------------------------------------------------------
 // Save/Restore
@@ -49,6 +52,44 @@ END_PREDICTION_DATA()
 
 ConVar sk_auto_reload_time( "sk_auto_reload_time", "3.0", FCVAR_REPLICATED | FCVAR_ARCHIVE );
 ConVar sk_allow_auto_reload( "sk_allow_auto_reload", "0", FCVAR_REPLICATED | FCVAR_ARCHIVE );
+
+//-----------------------------------------------------------------------------
+// Purpose: 
+//-----------------------------------------------------------------------------
+
+void CBaseHLCombatWeapon::FirePrimaryAttack( void )
+{
+	// Only the player fires this way so we can cast
+	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
+	if ( !pPlayer )
+		return;
+
+	BaseClass::FirePrimaryAttack();
+
+	m_iPrimaryAttacks++;
+#ifndef CLIENT_DLL
+	gamestats->Event_WeaponFired( pPlayer, true, GetClassname() );
+#endif
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: 
+//-----------------------------------------------------------------------------
+
+void CBaseHLCombatWeapon::FireSecondaryAttack( void )
+{
+	// Only the player fires this way so we can cast
+	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
+	if ( !pPlayer )
+		return;
+
+	BaseClass::FireSecondaryAttack();
+
+	m_iSecondaryAttacks++;
+#ifndef CLIENT_DLL
+	gamestats->Event_WeaponFired( pPlayer, false, GetClassname() );
+#endif
+}
 
 //-----------------------------------------------------------------------------
 // Purpose: 

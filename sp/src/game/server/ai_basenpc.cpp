@@ -6993,7 +6993,7 @@ void CAI_BaseNPC::OnUpdateShotRegulator( )
 	if ( !pWeapon )
 		return;
 
-	m_ShotRegulator.SetBurstInterval( pWeapon->GetNpcFireRate(), pWeapon->GetNpcFireRate() );
+	m_ShotRegulator.SetBurstInterval( pWeapon->GetNpcFireRate_Adjusted(), pWeapon->GetNpcFireRate_Adjusted() );
 	m_ShotRegulator.SetBurstShotCountRange( pWeapon->GetMinBurst(), pWeapon->GetMaxBurst() );
 	m_ShotRegulator.SetRestInterval( pWeapon->GetMinRestTime(), pWeapon->GetMaxRestTime() );
 

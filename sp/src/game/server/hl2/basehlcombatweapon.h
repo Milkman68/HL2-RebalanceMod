@@ -25,16 +25,17 @@ public:
 	
 	DECLARE_SERVERCLASS();
 
-	void	PrimaryAttack( void );
+	virtual void	PostFirePrimaryShot( void );
+//	void	PrimaryAttack( void );
 
 	// Default calls through to m_hOwner, but plasma weapons can override and shoot projectiles here.
 	virtual void	ItemPostFrame( void );
 	virtual void	FireBullets( const FireBulletsInfo_t &info );
-	virtual float	GetFireRate( void ) = 0;
+	//virtual float	GetFireRate( void ) = 0;
 	virtual int		WeaponRangeAttack1Condition( float flDot, float flDist );
 	virtual bool	Deploy( void );
 
-	virtual const Vector &GetBulletSpread( void );
+//	virtual const Vector &GetBulletSpread( void );
 
 	int				WeaponSoundRealtime( WeaponSound_t shoot_type );
 
@@ -72,22 +73,22 @@ public:
 	
 	DECLARE_SERVERCLASS();
 
-	virtual float	GetBurstCycleRate( void );
-	virtual float	GetFireRate( void );
-	
-	virtual void	ItemPostFrame( void );
+//	virtual float	GetBurstCycleRate( void );
+	//virtual float	GetFireRate( void );
+//	virtual void	ItemPostFrame( void );
 
-	virtual bool	Deploy( void );
-	virtual void	WeaponSound( WeaponSound_t shoot_type, float soundtime = 0.0f );
+//	virtual bool	Deploy( void );
+//	virtual void	WeaponSound( WeaponSound_t shoot_type, float soundtime = 0.0f );
 
 	DECLARE_DATADESC();
 
-	virtual int		GetBurstSize( void ) { return 3; };
-
+//	virtual int		GetBurstSize( void ) { return 3; };
+	/*
 	virtual void	BurstThink( void );
 
 	virtual void	PrimaryAttack( void );
 	virtual void	SecondaryAttack( void );
+	*/
 
 	virtual int		WeaponRangeAttack1Condition( float flDot, float flDist );
 	virtual int		WeaponRangeAttack2Condition( float flDot, float flDist );

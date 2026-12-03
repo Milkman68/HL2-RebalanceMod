@@ -151,6 +151,9 @@ $Project "Client (HL2)"
 				$File	"$SRCDIR\game\shared\hl2r\hl2r_campaign_manager.h"
 				$File	"$SRCDIR\game\shared\hl2r\hl2r_utils.h"
 
+				$File	"$SRCDIR\game\shared\hl2r\weapon_parameter.cpp"
+				$File	"$SRCDIR\game\shared\hl2r\weapon_parameter.h"
+
 				$File	"hl2r\hl2r_gamelogo.cpp"
 				$File	"hl2r\hl2r_gamelogo.h"
 				$File	"hl2r\hl2r_game_manager.cpp"

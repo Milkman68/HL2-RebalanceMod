@@ -1579,12 +1579,12 @@ void CNPC_MetroPolice::PredictShootTargetVelocity( float flDeltaTime, Vector *pV
 //-----------------------------------------------------------------------------
 int CNPC_MetroPolice::CountShotsInTime( float flDeltaTime ) const
 {
-	return (int)(flDeltaTime / GetActiveWeapon()->GetFireRate() + 0.5f);
+	return (int)(flDeltaTime / GetActiveWeapon()->GetNpcFireRate() + 0.5f);
 }
 
 float CNPC_MetroPolice::GetTimeForShots( int nShotCount ) const
 {
-	return nShotCount * GetActiveWeapon()->GetFireRate();
+	return nShotCount * GetActiveWeapon()->GetNpcFireRate();
 }
 
 

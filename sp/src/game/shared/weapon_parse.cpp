@@ -698,14 +698,6 @@ void ParseWeaponParametersBlock( KeyValues *pParametersBlock, WeaponParameterLis
 	{
 		WeaponParameter_t *newParameter = NULL;
 
-		// If we're loading in a new value that's the same as one that's already in
-		// our list, remove it. Any new parameters we're loading in always override the old.
-		for(int j = 0; j < list->m_ParameterList->Count(); j++)
-		{
-			if( !Q_stricmp(GetWeaponParameterInfo(i).name, list->m_ParameterList->Element(j)->name) )
-				list->m_ParameterList->Remove(j);
-		}
-
 		// Look through all possible indecies of that value.
 		for( int j = 0; j < GetWeaponParameterInfo(i).maxvalues; j++)
 		{
@@ -733,6 +725,14 @@ void ParseWeaponParametersBlock( KeyValues *pParametersBlock, WeaponParameterLis
 
 		if ( newParameter != NULL )
 		{
+			// If we're loading in a new value that's the same as one that's already in
+			// our list, remove it. Any new parameters we're loading in always override the old.
+			for(int j = 0; j < list->m_ParameterList->Count(); j++)
+			{
+				if(!Q_stricmp(GetWeaponParameterInfo(i).name,list->m_ParameterList->Element(j)->name))
+					list->m_ParameterList->Remove(j);
+			}
+
 			list->m_ParameterList->AddToTail(newParameter);
 
 			// HACKHACKHACK!!! I literally have no idea why, but every time a new parameter is added,
@@ -831,6 +831,7 @@ FileWeaponInfo_t::FileWeaponInfo_t()
 	PrimaryWeaponValuesList = new WeaponParameterList_t;
 	SecondaryWeaponValuesList = new WeaponParameterList_t;
 	NpcWeaponValuesList = new WeaponParameterList_t;
+	SecondaryNpcWeaponValuesList = new WeaponParameterList_t;
 }
 
 #ifdef CLIENT_DLL
@@ -880,6 +881,7 @@ void FileWeaponInfo_t::Parse( KeyValues *pKeyValuesData, const char *szWeaponNam
 	PrimaryWeaponValuesList->Init();
 	SecondaryWeaponValuesList->Init();
 	NpcWeaponValuesList->Init();
+	SecondaryNpcWeaponValuesList->Init();
 
 	KeyValues *pPrimaryWpnParamsSection = pKeyValuesData->FindKey( "Primary" );
 	if ( pPrimaryWpnParamsSection  )
@@ -896,6 +898,9 @@ void FileWeaponInfo_t::Parse( KeyValues *pKeyValuesData, const char *szWeaponNam
 	{
 		ParseWeaponParametersBlock(pSecondaryWpnParamsSection, SecondaryWeaponValuesList);
 		SecondaryWeaponValuesList->Debug("SecondaryWeaponValuesList");
+
+		SecondaryNpcWeaponValuesList->CopyList(PrimaryWeaponValuesList);
+		SecondaryNpcWeaponValuesList->Debug("NpcWeaponValuesList");
 	}
 
 	KeyValues *pNpcWpnParamsSection = pKeyValuesData->FindKey( "Npc" );
@@ -903,6 +908,13 @@ void FileWeaponInfo_t::Parse( KeyValues *pKeyValuesData, const char *szWeaponNam
 	{
 		ParseWeaponParametersBlock(pNpcWpnParamsSection, NpcWeaponValuesList);
 		NpcWeaponValuesList->Debug("NpcWeaponValuesList");
+	}
+
+	KeyValues *pNpcSecondaryWpnParamsSection = pKeyValuesData->FindKey( "NpcSecondary" );
+	if ( pNpcSecondaryWpnParamsSection  )
+	{
+		ParseWeaponParametersBlock(pNpcSecondaryWpnParamsSection, SecondaryNpcWeaponValuesList);
+		SecondaryNpcWeaponValuesList->Debug("NpcSecondaryWeaponValuesList");
 	}
 	
 	// LAME old way to specify item flags.

@@ -74,13 +74,15 @@ enum eWeaponValueList
 {
 	TYPE_PRIMARY = 0,
 	TYPE_SECONDARY,
-	TYPE_NPC
+	TYPE_NPC,
+	TYPE_NPC_SECONDARY
 };
 static const char *WeaponValueListNames[]
 {
 	"TYPE_PRIMARY",
 	"TYPE_SECONDARY",
-	"TYPE_NPC"
+	"TYPE_NPC",
+	"TYPE_NPC_SECONDARY"
 };
 
 //-----------------------------------------------------------------------------
@@ -122,6 +124,7 @@ public:
 	WeaponParameterList_t *PrimaryWeaponValuesList;
 	WeaponParameterList_t *SecondaryWeaponValuesList;
 	WeaponParameterList_t *NpcWeaponValuesList;
+	WeaponParameterList_t *SecondaryNpcWeaponValuesList;
 
 	WeaponParameterList_t *GetWpnParamList( eWeaponValueList type )
 	{
@@ -135,6 +138,9 @@ public:
 
 		case TYPE_NPC:
 			return NpcWeaponValuesList;
+
+		case TYPE_NPC_SECONDARY:
+			return SecondaryNpcWeaponValuesList;
 		}
 
 		return NULL;

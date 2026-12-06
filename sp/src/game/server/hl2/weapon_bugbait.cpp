@@ -55,8 +55,8 @@ public:
 	void	ItemPreFrame( void );
 	void	ItemHolsterFrame( void );
 	void	Precache( void );
-	void	PrimaryAttack( void );
-	void	SecondaryAttack( void );
+	void	PrePrimaryAttack( void );
+	void	PreSecondaryAttack( void );
 	void	ThrowGrenade( CBasePlayer *pPlayer );
 	
 //	bool	HasAnyAmmo( void ) { return true; }
@@ -226,7 +226,7 @@ void CWeaponBugBait::OnPickedUp( CBaseCombatCharacter *pNewOwner )
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
-void CWeaponBugBait::PrimaryAttack( void )
+void CWeaponBugBait::PrePrimaryAttack( void )
 {
 	if ( m_bRedraw )
 		return;
@@ -253,7 +253,7 @@ void CWeaponBugBait::PrimaryAttack( void )
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
-void CWeaponBugBait::SecondaryAttack( void )
+void CWeaponBugBait::PreSecondaryAttack( void )
 {
 	// Squeeze!
 	CPASAttenuationFilter filter( this );
@@ -395,11 +395,11 @@ void CWeaponBugBait::ItemPostFrame( void )
 		//See if we're attacking
 		if ( ( pOwner->m_nButtons & IN_ATTACK ) && ( m_flNextPrimaryAttack < gpGlobals->curtime ) )
 		{
-			PrimaryAttack();
+			PrePrimaryAttack();
 		}
 		else if ( ( pOwner->m_nButtons & IN_ATTACK2 ) && ( m_flNextSecondaryAttack < gpGlobals->curtime ) )
 		{
-			SecondaryAttack();
+			PreSecondaryAttack();
 		}
 	}
 

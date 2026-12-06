@@ -182,7 +182,7 @@ public:
 
 	void	Precache( void );
 
-	void	PrimaryAttack( void );
+	void	PrePrimaryAttack( void );
 	void	ItemPostFrame( void );
 
 	void	Activate( void );

@@ -154,7 +154,7 @@ bool CWeapon_SLAM::Reload( void )
 // Input  :
 // Output :
 //-----------------------------------------------------------------------------
-void CWeapon_SLAM::PrimaryAttack( void )
+void CWeapon_SLAM::PrePrimaryAttack( void )
 {
 	CBaseCombatCharacter *pOwner  = GetOwner();
 	if (!pOwner)
@@ -186,7 +186,7 @@ void CWeapon_SLAM::PrimaryAttack( void )
 // Input  :
 // Output :
 //-----------------------------------------------------------------------------
-void CWeapon_SLAM::SecondaryAttack( void )
+void CWeapon_SLAM::PreSecondaryAttack( void )
 {
 	CBaseCombatCharacter *pOwner  = GetOwner();
 	if (!pOwner)
@@ -643,11 +643,11 @@ void CWeapon_SLAM::ItemPostFrame( void )
 
 	if ((pOwner->m_nButtons & IN_ATTACK2) && (m_flNextSecondaryAttack <= gpGlobals->curtime))
 	{
-		SecondaryAttack();
+		PreSecondaryAttack();
 	}
 	else if (!m_bNeedReload && (pOwner->m_nButtons & IN_ATTACK) && (m_flNextPrimaryAttack <= gpGlobals->curtime))
 	{
-		PrimaryAttack();
+		PrePrimaryAttack();
 	}
 
 	// -----------------------

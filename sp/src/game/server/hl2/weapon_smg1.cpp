@@ -60,9 +60,9 @@ public:
 	const WeaponProficiencyInfo_t *GetProficiencyValues();
 #endif
 
-	void FireNPCPrimaryAttack( CBaseCombatCharacter *pOperator, Vector &vecShootOrigin, Vector &vecShootDir );
-	void Operator_ForceNPCFire( CBaseCombatCharacter  *pOperator, bool bSecondary );
-	void Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator );
+	int		GetNpcAttackAnimEvent( void )				{ return EVENT_WEAPON_SMG1; }
+	int		GetSecondaryNpcAttackAnimEvent( void )	{ return EVENT_WEAPON_AR2_ALTFIRE; }
+	void	FireSecondaryNpcAttack( CBaseCombatCharacter *pOperator, bool bUseWeaponAngles );
 
 	DECLARE_ACTTABLE();
 
@@ -176,94 +176,31 @@ void CWeaponSMG1::Equip( CBaseCombatCharacter *pOwner )
 
 	BaseClass::Equip( pOwner );
 }
-
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
-void CWeaponSMG1::FireNPCPrimaryAttack( CBaseCombatCharacter *pOperator, Vector &vecShootOrigin, Vector &vecShootDir )
+void CWeaponSMG1::FireSecondaryNpcAttack( CBaseCombatCharacter *pOperator, bool bUseWeaponAngles )
 {
-	// FIXME: use the returned number of bullets to account for >10hz firerate
-	WeaponSoundRealtime( SINGLE_NPC );
+	CAI_BaseNPC *npc = pOperator->MyNPCPointer();
 
-	CSoundEnt::InsertSound( SOUND_COMBAT|SOUND_CONTEXT_GUNFIRE, pOperator->GetAbsOrigin(), SOUNDENT_VOLUME_MACHINEGUN, 0.2, pOperator, SOUNDENT_CHANNEL_WEAPON, pOperator->GetEnemy() );
-	pOperator->FireBullets( GetNpcBulletCount(), vecShootOrigin, vecShootDir, GetNpcBulletSpread(),
-		MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 1, entindex(), 0 );
+	Vector vecShootOrigin,vecShootDir;
+	vecShootOrigin = pOperator->Weapon_ShootPosition();
 
-	pOperator->DoMuzzleFlash();
-	m_iClip1 = m_iClip1 - 1;
-}
+	Vector vecThrow = m_vecTossVelocity;
 
-//-----------------------------------------------------------------------------
-// Purpose: 
-//-----------------------------------------------------------------------------
-void CWeaponSMG1::Operator_ForceNPCFire( CBaseCombatCharacter *pOperator, bool bSecondary )
-{
-	// Ensure we have enough rounds in the clip
-	m_iClip1++;
+	//If on the rare case the vector is 0 0 0, cancel for avoid launching the grenade without speed
+	//This should be on WeaponRangeAttack2Condition(), but for some unknown reason return CASE_NONE
+	//doesn't stop the launch
+	if( vecThrow == Vector(0,0,0) )
+		return;
 
-	Vector vecShootOrigin, vecShootDir;
-	QAngle	angShootDir;
-	GetAttachment( LookupAttachment( "muzzle" ), vecShootOrigin, angShootDir );
-	AngleVectors( angShootDir, &vecShootDir );
-	FireNPCPrimaryAttack( pOperator, vecShootOrigin, vecShootDir );
-}
-
-//-----------------------------------------------------------------------------
-// Purpose: 
-//-----------------------------------------------------------------------------
-void CWeaponSMG1::Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator )
-{
-	switch( pEvent->event )
-	{
-	case EVENT_WEAPON_SMG1:
-		{
-			Vector vecShootOrigin, vecShootDir;
-			QAngle angDiscard;
-
-			// Support old style attachment point firing
-			if ((pEvent->options == NULL) || (pEvent->options[0] == '\0') || (!pOperator->GetAttachment(pEvent->options, vecShootOrigin, angDiscard)))
-			{
-				vecShootOrigin = pOperator->Weapon_ShootPosition();
-			}
-
-			CAI_BaseNPC *npc = pOperator->MyNPCPointer();
-			ASSERT( npc != NULL );
-			vecShootDir = npc->GetActualShootTrajectory( vecShootOrigin );
-
-			FireNPCPrimaryAttack( pOperator, vecShootOrigin, vecShootDir );
-		}
-		break;
-
-	case EVENT_WEAPON_AR2_ALTFIRE:
-	{
-		CAI_BaseNPC *npc = pOperator->MyNPCPointer();
-
-		Vector vecShootOrigin, vecShootDir;
-		vecShootOrigin = pOperator->Weapon_ShootPosition();
-
-		Vector vecThrow = m_vecTossVelocity;
-
-		//If on the rare case the vector is 0 0 0, cancel for avoid launching the grenade without speed
-		//This should be on WeaponRangeAttack2Condition(), but for some unknown reason return CASE_NONE
-		//doesn't stop the launch
-		if (vecThrow == Vector(0, 0, 0)){
-			break;
-		}
-
-		CGrenadeAR2 *pGrenade = (CGrenadeAR2*)Create("grenade_ar2", vecShootOrigin, vec3_angle, npc);
-		pGrenade->SetAbsVelocity( vecThrow );
-		pGrenade->SetLocalAngularVelocity(RandomAngle(-400, 400)); //tumble in air
-		pGrenade->SetMoveType(MOVETYPE_FLYGRAVITY, MOVECOLLIDE_FLY_BOUNCE);
-		pGrenade->SetThrower(GetOwner());
-		pGrenade->SetGravity(0.5); // lower gravity since grenade is aerodynamic and engine doesn't know it.
-		pGrenade->SetDamage(sk_plr_dmg_smg1_grenade.GetFloat());
-	}
-	break;
-
-	default:
-		BaseClass::Operator_HandleAnimEvent( pEvent, pOperator );
-		break;
-	}
+	CGrenadeAR2 *pGrenade = (CGrenadeAR2*)Create("grenade_ar2",vecShootOrigin,vec3_angle,npc);
+	pGrenade->SetAbsVelocity(vecThrow);
+	pGrenade->SetLocalAngularVelocity(RandomAngle(-400,400)); //tumble in air
+	pGrenade->SetMoveType(MOVETYPE_FLYGRAVITY,MOVECOLLIDE_FLY_BOUNCE);
+	pGrenade->SetThrower(GetOwner());
+	pGrenade->SetGravity(0.5); // lower gravity since grenade is aerodynamic and engine doesn't know it.
+	pGrenade->SetDamage(sk_plr_dmg_smg1_grenade.GetFloat());
 }
 
 //-----------------------------------------------------------------------------

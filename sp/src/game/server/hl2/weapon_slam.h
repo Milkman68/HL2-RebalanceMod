@@ -46,8 +46,8 @@ public:
 	void				Spawn( void );
 	void				Precache( void );
 
-	void				PrimaryAttack( void );
-	void				SecondaryAttack( void );
+	void				PrePrimaryAttack( void );
+	void				PreSecondaryAttack( void );
 	void				WeaponIdle( void );
 	void				Weapon_Switch( void );
 	void				SLAMThink( void );

@@ -93,13 +93,27 @@ void CBaseHLBludgeonWeapon::ItemPostFrame( void )
 	if ( pOwner == NULL )
 		return;
 
+	if ( GetPrimaryFireIntervalSemiAuto() > 0.0f && !m_bInAttack && !m_bInReload && ( m_flSoonestPrimaryAttack < gpGlobals->curtime )  )
+	{
+		//Allow a refire as fast as the player can click
+		if ( (pOwner->m_nButtons & IN_ATTACK) == false )
+			m_flNextPrimaryAttack = gpGlobals->curtime - 0.1f;
+	}
+
+	if ( GetSecondaryFireIntervalSemiAuto() > 0.0f && !m_bInAttack && !m_bInReload && ( m_flSoonestSecondaryAttack < gpGlobals->curtime )  )
+	{
+		//Allow a refire as fast as the player can click
+		if ( (pOwner->m_nButtons & IN_ATTACK2) == false )
+			m_flNextSecondaryAttack = gpGlobals->curtime - 0.1f;
+	}
+
 	if ( (pOwner->m_nButtons & IN_ATTACK) && (m_flNextPrimaryAttack <= gpGlobals->curtime) )
 	{
-		PrimaryAttack();
+		PrePrimaryAttack();
 	} 
 	else if ( (pOwner->m_nButtons & IN_ATTACK2) && (m_flNextSecondaryAttack <= gpGlobals->curtime) )
 	{
-		SecondaryAttack();
+		PreSecondaryAttack();
 	}
 	else 
 	{
@@ -113,7 +127,7 @@ void CBaseHLBludgeonWeapon::ItemPostFrame( void )
 // Input   :
 // Output  :
 //------------------------------------------------------------------------------
-void CBaseHLBludgeonWeapon::PrimaryAttack()
+void CBaseHLBludgeonWeapon::FirePrimaryShot()
 {
 	Swing( false );
 }
@@ -123,7 +137,7 @@ void CBaseHLBludgeonWeapon::PrimaryAttack()
 // Input   :
 // Output  :
 //------------------------------------------------------------------------------
-void CBaseHLBludgeonWeapon::SecondaryAttack()
+void CBaseHLBludgeonWeapon::FireSecondaryShot()
 {
 	Swing( true );
 }
@@ -298,6 +312,8 @@ void CBaseHLBludgeonWeapon::Swing( int bIsSecondary )
 	if ( !pOwner )
 		return;
 
+	bIsSecondary ? SecondaryShotConditions() : PrimaryShotConditions();
+
 	pOwner->RumbleEffect( RUMBLE_CROWBAR_SWING, 0, RUMBLE_FLAG_RESTART );
 
 	Vector swingStart = pOwner->Weapon_ShootPosition( );
@@ -343,17 +359,6 @@ void CBaseHLBludgeonWeapon::Swing( int bIsSecondary )
 		}
 	}
 
-	if ( !bIsSecondary )
-	{
-		m_iPrimaryAttacks++;
-	} 
-	else 
-	{
-		m_iSecondaryAttacks++;
-	}
-
-	gamestats->Event_WeaponFired( pOwner, !bIsSecondary, GetClassname() );
-
 	// -------------------------
 	//	Miss
 	// -------------------------
@@ -375,10 +380,10 @@ void CBaseHLBludgeonWeapon::Swing( int bIsSecondary )
 	// Send the anim
 	SendWeaponAnim( nHitActivity );
 
-	//Setup our next attack times
-	m_flNextPrimaryAttack = gpGlobals->curtime + GetPrimaryFireRate();
-	m_flNextSecondaryAttack = gpGlobals->curtime + SequenceDuration();
-
 	//Play swing sound
-	WeaponSound( SINGLE );
+	bool bPlaySound = bIsSecondary ? !GetSecondarySoundPerAttack() : !GetPrimarySoundPerAttack();
+	if ( bPlaySound )
+		WeaponSound( SINGLE );
+
+	bIsSecondary ? PostFireSecondaryShot() : PostFirePrimaryShot();
 }

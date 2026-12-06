@@ -38,10 +38,9 @@ public:
 
 	void	AddViewKick( void );
 
-	void	FireNPCPrimaryAttack( CBaseCombatCharacter *pOperator, bool bUseWeaponAngles );
-	void	FireNPCSecondaryAttack( CBaseCombatCharacter *pOperator, bool bUseWeaponAngles );
-	void	Operator_ForceNPCFire( CBaseCombatCharacter  *pOperator, bool bSecondary );
-	void	Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator );
+	int		GetNpcAttackAnimEvent( void )				{ return EVENT_WEAPON_AR2; }
+	int		GetSecondaryNpcAttackAnimEvent( void )	{ return EVENT_WEAPON_AR2_ALTFIRE; }
+	void	FireSecondaryNpcAttack( CBaseCombatCharacter *pOperator, bool bUseWeaponAngles );
 
 //	float 	GetBurstCycleRate( void ){ return 0.1; }
 //	int		GetBurstSize( void ){ return 3.0; }
@@ -64,8 +63,8 @@ public:
 	Activity	GetPrimaryAttackActivity( void );
 
 	ADD_PARAMETER_SECONDARY_ONLY(	ChargeTime,			"charge_time",		float, GetScriptFloat,, true);
-	ADD_PARAMETER(					Timer,				"timer",			float, GetScriptFloat,, true);
-	ADD_PARAMETER(					ProjectileSpeed,	"projectile_speed",	float, GetScriptFloat,, true);
+	ADD_PARAMETER_SECONDARY_ONLY(	Timer,				"timer",			float, GetScriptFloat,, true);
+	ADD_PARAMETER_SECONDARY_ONLY(	ProjectileSpeed,	"projectile_speed",	float, GetScriptFloat,, true);
 	
 //	void	DoImpactEffect( trace_t &tr, int nDamageType );
 

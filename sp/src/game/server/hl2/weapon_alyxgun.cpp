@@ -213,86 +213,14 @@ int CWeaponAlyxGun::WeaponRangeAttack2Condition( float flDot, float flDist )
 
 //-----------------------------------------------------------------------------
 // Purpose: 
-// Input  : *pOperator - 
-//-----------------------------------------------------------------------------
-void CWeaponAlyxGun::FireNPCPrimaryAttack( CBaseCombatCharacter *pOperator, bool bUseWeaponAngles )
-{
-  	Vector vecShootOrigin, vecShootDir;
-	CAI_BaseNPC *npc = pOperator->MyNPCPointer();
-	ASSERT( npc != NULL );
-
-	if ( bUseWeaponAngles )
-	{
-		QAngle	angShootDir;
-		GetAttachment( LookupAttachment( "muzzle" ), vecShootOrigin, angShootDir );
-		AngleVectors( angShootDir, &vecShootDir );
-	}
-	else 
-	{
-		vecShootOrigin = pOperator->Weapon_ShootPosition();
- 		vecShootDir = npc->GetActualShootTrajectory( vecShootOrigin );
-	}
-
-	WeaponSound( SINGLE_NPC );
-
-	if( hl2_episodic.GetBool() )
-	{
-		pOperator->FireBullets( GetNpcBulletCount(), vecShootOrigin, vecShootDir, GetNpcBulletSpread(), MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 1 );
-	}
-	else
-	{
-		pOperator->FireBullets( GetNpcBulletCount(), vecShootOrigin, vecShootDir, GetNpcBulletSpread(), MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 2 );
-	}
-
-	pOperator->DoMuzzleFlash();
-
-	if( hl2_episodic.GetBool() )
-	{
-		// Never fire Alyx's last bullet just in case there's an emergency
-		// and she needs to be able to shoot without reloading.
-		if( m_iClip1 > 1 )
-		{
-			m_iClip1 = m_iClip1 - 1;
-		}
-	}
-	else
-	{
-		m_iClip1 = m_iClip1 - 1;
-	}
-}
-
-//-----------------------------------------------------------------------------
-// Purpose: 
 //-----------------------------------------------------------------------------
 void CWeaponAlyxGun::Operator_ForceNPCFire( CBaseCombatCharacter *pOperator, bool bSecondary )
 {
-	// Ensure we have enough rounds in the clip
-	m_iClip1++;
-
 	// HACK: We need the gun to fire its muzzle flash
 	if ( bSecondary == false )
-	{
 		SetActivity( ACT_RANGE_ATTACK_PISTOL, 0.0f );
-	}
 
-	FireNPCPrimaryAttack( pOperator, true );
-}
-
-//-----------------------------------------------------------------------------
-void CWeaponAlyxGun::Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator )
-{
-	switch( pEvent->event )
-	{
-		case EVENT_WEAPON_PISTOL_FIRE:
-		{
-			FireNPCPrimaryAttack( pOperator, false );
-			break;
-		}
-		
-		default:
-			BaseClass::Operator_HandleAnimEvent( pEvent, pOperator );
-			break;
-	}
+	BaseClass::Operator_ForceNPCFire( pOperator, bSecondary );
 }
 
 //-----------------------------------------------------------------------------

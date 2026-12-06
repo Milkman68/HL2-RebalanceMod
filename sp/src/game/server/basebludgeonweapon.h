@@ -28,8 +28,8 @@ public:
 	virtual	void	Precache( void );
 	
 	//Attack functions
-	virtual	void	PrimaryAttack( void );
-	virtual	void	SecondaryAttack( void );
+	virtual	void	FirePrimaryShot( void );
+	virtual	void	FireSecondaryShot( void );
 	
 	virtual void	ItemPostFrame( void );
 

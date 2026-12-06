@@ -7173,10 +7173,25 @@ void CAI_BaseNPC::OnRangeAttack1()
 
 	// Houston, there is a problem!
 	AssertOnce( GetShotRegulator()->ShouldShoot() );
+	CBaseCombatWeapon *pWeapon = GetActiveWeapon();
+
+	// HACK! We're assuming this weapon that has GetNpcSoundPerAttack as true, its min/max burst values are the same!
+	if ( pWeapon )
+	{
+		int iMin, iMax = 0;
+		m_ShotRegulator.GetBurstShotCountRange(&iMin, &iMax);
+
+		if ( pWeapon->GetNpcSoundPerAttack() && m_ShotRegulator.GetBurstShotsRemaining() == iMax )
+			pWeapon->WeaponSound( SINGLE_NPC );
+	}
 
 	m_ShotRegulator.OnFiredWeapon();
 	if ( m_ShotRegulator.IsInRestInterval() )
 	{
+		// If our burst is done and we drain per-attack, drain the ammo now!
+		if ( pWeapon != NULL && pWeapon->GetNpcAmmoDrainPerAttack() )
+			pWeapon->DrainPrimaryAmmoShot();
+
 		OnUpdateShotRegulator();
 	}
 

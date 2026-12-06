@@ -36,6 +36,9 @@ static WeaponParameterInfo_t WpnParamInfo[] =
 	{ TYPE_BOOL,		1,		"needspump" },
 	{ TYPE_FLOAT,		1,		"pump_delay" },
 
+	// NPC Parameters
+	{ TYPE_BOOL,		1,		"prevent_empty_ammo" },
+
 	// Last index
 	{ TYPE_NONE, 0, "" },
 };
@@ -290,7 +293,6 @@ int WeaponParameterList_t::GetParameterIndex(eWeaponParamValueType type, const c
 void WeaponParameterList_t::CopyList(WeaponParameterList_t *newlist)
 {
 	CUtlVector<WeaponParameter_t *> *list = newlist->m_ParameterList;
-	Assert(list);
 
 	// Copy all primary values by default to our npc values.
 	for(int i = 0; i < list->Count(); i++)
@@ -300,6 +302,16 @@ void WeaponParameterList_t::CopyList(WeaponParameterList_t *newlist)
 		// HACK!! This is scary as CUtlVector's aren't meant to do this, but i think it should be fine as its a small function?
 		copiedParameter->CopyValues(list->Element(i));
 		m_ParameterList->AddToTail(copiedParameter);
+
+		// HACKHACK! Again... we need to add and remove invalid parameters.
+		m_ParameterList->AddToTail( new WeaponParameter_t(TYPE_NONE, "none", -1));
+	}
+
+	// Manually remove all invalid elements.
+	for( int i = 0; i < m_ParameterList->Count(); i++)
+	{
+		if ( m_ParameterList->Element(i)->type == TYPE_NONE )
+			m_ParameterList->Remove(i);
 	}
 }
 

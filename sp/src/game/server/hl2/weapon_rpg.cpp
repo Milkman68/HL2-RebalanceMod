@@ -1611,7 +1611,7 @@ bool CWeaponRPG::WeaponShouldBeLowered( void )
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
-void CWeaponRPG::PrimaryAttack( void )
+void CWeaponRPG::PrePrimaryAttack( void )
 {
 	// Can't have an active missile out
 	if ( m_hMissile != NULL )

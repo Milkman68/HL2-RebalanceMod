@@ -353,7 +353,7 @@ public:
 	virtual float			GetMaxRestTime()	{ return GetProficiencyValue(PROF_MAX_BURST_TIME,					0.6); }
 
 	virtual float			GetNpcFireRate_Adjusted()	{ return GetNpcFireRate() * GetProficiencyValue(PROF_FIRERATE_SCALE,	1.0); }
-	virtual Vector			GetNpcSpread()		{ return GetNpcBulletSpread() * GetProficiencyValue(PROF_SPREAD_SCALE, 1.0); }
+	virtual Vector			GetNpcSpread()		{ return VECTOR_CONE_1DEGREES * GetNpcBulletSpread() * GetProficiencyValue(PROF_SPREAD_SCALE, 1.0); }
 	virtual float			GetNpcBias()		{ return GetNpcSpreadBias() *  GetProficiencyValue(PROF_SPREAD_BIAS_SCALE,	1.0); }
 #endif
 
@@ -375,23 +375,30 @@ public:
 	virtual returntype			GetNpc ##name##( int index = 0 )		{ return (returntype)(GetWpnData().returnfunc(TYPE_NPC, valuename, index, printdebug)accessor); }
 		
 #define ADD_PARAMETER_PLAYER_ONLY( name, valuename, returntype, returnfunc, accessor, printdebug)																		\
-	virtual returntype			GetPrimary ##name##( int index = 0 )	{ return (returntype)(GetWpnData().returnfunc(TYPE_PRIMARY, valuename, index)accessor); }		\
-	virtual returntype			GetSecondary ##name##( int index = 0 )	{ return (returntype)(GetWpnData().returnfunc(TYPE_SECONDARY, valuename, index)accessor); }		\
+	virtual returntype			GetPrimary ##name##( int index = 0 )	{ return (returntype)(GetWpnData().returnfunc(TYPE_PRIMARY, valuename, index, printdebug)accessor); }		\
+	virtual returntype			GetSecondary ##name##( int index = 0 )	{ return (returntype)(GetWpnData().returnfunc(TYPE_SECONDARY, valuename, index, printdebug)accessor); }		\
+		
+#define ADD_PARAMETER_NPC_ONLY( name, valuename, returntype, returnfunc, accessor, printdebug)																		\
+	virtual returntype			GetNpc ##name##( int index = 0 )	{ return (returntype)(GetWpnData().returnfunc(TYPE_PRIMARY, valuename, index, printdebug)accessor); }		\
+	virtual returntype			GetNpcSecondary ##name##( int index = 0 )	{ return (returntype)(GetWpnData().returnfunc(TYPE_SECONDARY, valuename, index, printdebug)accessor); }		\
 		
 #define ADD_PARAMETER_SECONDARY_ONLY( name, valuename, returntype, returnfunc, accessor, printdebug)														\
-	virtual returntype			Get ##name##( int index = 0 )	{ return (returntype)(GetWpnData().returnfunc(TYPE_SECONDARY, valuename, index)accessor); }	\
+	virtual returntype			Get ##name##( int index = 0 )		{ return (returntype)(GetWpnData().returnfunc(TYPE_SECONDARY, valuename, index, printdebug)accessor); }	\
+	virtual returntype			GetNpc ##name##( int index = 0 )	{ return (returntype)(GetWpnData().returnfunc(TYPE_SECONDARY, valuename, index, printdebug)accessor); }
 		
 #define ADD_PARAMETER_PRIMARY_ONLY( name, valuename, returntype, returnfunc, accessor, printdebug)														\
-	virtual returntype			Get ##name##( int index = 0 )	{ return (returntype)(GetWpnData().returnfunc(TYPE_SECONDARY, valuename, index)accessor); }	\
+	virtual returntype			Get ##name##( int index = 0 )		{ return (returntype)(GetWpnData().returnfunc(TYPE_PRIMARY, valuename, index, printdebug)accessor); }	\
+	virtual returntype			GetNpc ##name##( int index = 0 )	{ return (returntype)(GetWpnData().returnfunc(TYPE_PRIMARY, valuename, index, printdebug)accessor); }
 	
 	ADD_PARAMETER_PLAYER_ONLY(FireCount,				"firecount",					int,		GetScriptInt,,			true)
 	ADD_PARAMETER_PLAYER_ONLY(FireInterval,				"fireinterval",					float,		GetScriptFloat,,		true)
-	ADD_PARAMETER_PLAYER_ONLY(FireIntervalSemiAuto,		"fireinterval_semiauto",		float,		GetScriptFloat,,		true)
+	ADD_PARAMETER_PLAYER_ONLY(FireIntervalSemiAuto,		"fireinterval_semiauto",		float,		GetScriptFloat,,		false)
 	ADD_PARAMETER_PLAYER_ONLY(FireIntervalAddAnimTime,	"fireinterval_add_animtime",	bool,		GetScriptBool,,			true)
 	ADD_PARAMETER(FireRate,								"firerate",						float,		GetScriptFloat,,		true)
 	ADD_PARAMETER(BulletCount,							"bullets",						int,		GetScriptInt,,			true)
-	ADD_PARAMETER(AmmoDrain,							"ammo_drain",					int,		GetScriptInt,,			true)
-	ADD_PARAMETER(AmmoDrainPerAttack,					"ammo_drain_per_attack",		bool,		GetScriptBool,,			true)
+	ADD_PARAMETER(AmmoDrain,							"ammo_drain",					int,		GetScriptInt,,			false)
+	ADD_PARAMETER_NPC_ONLY(PreventEmptyAmmo,			"prevent_empty_ammo",			bool,		GetScriptBool,,			false)
+	ADD_PARAMETER(AmmoDrainPerAttack,					"ammo_drain_per_attack",		bool,		GetScriptBool,,			false)
 	ADD_PARAMETER(SoundPerAttack,						"sound_per_attack",				bool,		GetScriptBool,,			true)
 	ADD_PARAMETER(BulletSpread,							"spreadcone",					Vector,		GetScriptVector3,,		true)
 	ADD_PARAMETER(SpreadBias,							"spreadcone",					float,		GetScriptVector3, .z,	true)
@@ -549,7 +556,7 @@ public:
 
 	virtual void			Operator_FrameUpdate( CBaseCombatCharacter  *pOperator );
 	virtual void			Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator );
-	virtual void			Operator_ForceNPCFire( CBaseCombatCharacter  *pOperator, bool bSecondary ) { return; }
+	virtual void			Operator_ForceNPCFire( CBaseCombatCharacter  *pOperator, bool bSecondary );
 	// NOTE: This should never be called when a character is operating the weapon.  Animation events should be
 	// routed through the character, and then back into CharacterAnimEvent() 
 	void					HandleAnimEvent( animevent_t *pEvent );
@@ -560,6 +567,16 @@ public:
 	void					Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 
 	virtual CDmgAccumulator	*GetDmgAccumulator( void ) { return NULL; }
+
+	// NPC attacks:
+	virtual int				GetNpcAttackAnimEvent( void ) { return -1; };
+	virtual int				GetSecondaryNpcAttackAnimEvent( void ) {  return -1; };
+
+	virtual void			FireNpcAttack( CBaseCombatCharacter *pOperator, bool bUseWeaponAngles );
+	virtual void			PostNpcAttack( CBaseCombatCharacter *pOperator ) {};
+
+	virtual void			FireSecondaryNpcAttack( CBaseCombatCharacter *pOperator, bool bUseWeaponAngles ) {};
+	virtual void			PostSecondaryNpcAttack( CBaseCombatCharacter *pOperator ) {};
 
 // Client only methods
 #else

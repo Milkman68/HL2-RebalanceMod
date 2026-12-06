@@ -63,7 +63,7 @@ public:
 	virtual float			GetMaxRestTime() { return 1.5; }
 #endif
 
-	void Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator );
+	int	GetNpcAttackAnimEvent( void ) { return EVENT_WEAPON_SHOTGUN_FIRE; }
 
 	DECLARE_ACTTABLE();
 
@@ -107,36 +107,6 @@ IMPLEMENT_ACTTABLE(CWeaponAnnabelle);
 void CWeaponAnnabelle::Precache( void )
 {
 	CBaseCombatWeapon::Precache();
-}
-
-//-----------------------------------------------------------------------------
-// Purpose:
-// Input  :
-// Output :
-//-----------------------------------------------------------------------------
-void CWeaponAnnabelle::Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator )
-{
-	switch( pEvent->event )
-	{
-		case EVENT_WEAPON_SHOTGUN_FIRE:
-		{
-			Vector vecShootOrigin, vecShootDir;
-			vecShootOrigin = pOperator->Weapon_ShootPosition();
-			CAI_BaseNPC *npc = pOperator->MyNPCPointer();
-			ASSERT( npc != NULL );
-			WeaponSound( SINGLE_NPC );
-			pOperator->DoMuzzleFlash();
-			m_iClip1 = m_iClip1 - 1;
-
-			vecShootDir = npc->GetActualShootTrajectory( vecShootOrigin );
-			pOperator->FireBullets( GetNpcBulletCount(), vecShootOrigin, vecShootDir, GetNpcBulletSpread(), MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 0 );
-		}
-		break;
-
-		default:
-			CBaseCombatWeapon::Operator_HandleAnimEvent( pEvent, pOperator );
-			break;
-	}
 }
 
 //-----------------------------------------------------------------------------

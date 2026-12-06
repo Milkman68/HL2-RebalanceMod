@@ -295,14 +295,14 @@ void CWeaponAR2::FireSecondaryShot( void )
 	Vector impactPoint = vecSrc + ( vecAiming * MAX_TRACE_LENGTH );
 
 	// Fire the bullets
-	Vector vecVelocity = vecAiming * GetSecondaryProjectileSpeed();
+	Vector vecVelocity = vecAiming * GetProjectileSpeed();
 
 	// Fire the combine ball
 	CreateCombineBall(	vecSrc, 
 						vecVelocity, 
 						sk_weapon_ar2_alt_fire_radius.GetFloat(), 
 						sk_weapon_ar2_alt_fire_mass.GetFloat(),
-						GetSecondaryTimer(),
+						GetTimer(),
 						pOwner );
 
 	// View effects
@@ -350,43 +350,8 @@ bool CWeaponAR2::Reload( void )
 
 //-----------------------------------------------------------------------------
 // Purpose: 
-// Input  : *pOperator - 
 //-----------------------------------------------------------------------------
-void CWeaponAR2::FireNPCPrimaryAttack( CBaseCombatCharacter *pOperator, bool bUseWeaponAngles )
-{
-	Vector vecShootOrigin, vecShootDir;
-
-	CAI_BaseNPC *npc = pOperator->MyNPCPointer();
-	ASSERT( npc != NULL );
-
-	if ( bUseWeaponAngles )
-	{
-		QAngle	angShootDir;
-		GetAttachment( LookupAttachment( "muzzle" ), vecShootOrigin, angShootDir );
-		AngleVectors( angShootDir, &vecShootDir );
-	}
-	else 
-	{
-		vecShootOrigin = pOperator->Weapon_ShootPosition();
-		vecShootDir = npc->GetActualShootTrajectory( vecShootOrigin );
-	}
-
-	WeaponSoundRealtime( SINGLE_NPC );
-
-	CSoundEnt::InsertSound( SOUND_COMBAT|SOUND_CONTEXT_GUNFIRE, pOperator->GetAbsOrigin(), SOUNDENT_VOLUME_MACHINEGUN, 0.2, pOperator, SOUNDENT_CHANNEL_WEAPON, pOperator->GetEnemy() );
-
-	pOperator->FireBullets( GetNpcBulletCount(), vecShootOrigin, vecShootDir, GetNpcBulletSpread(), MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 1 );
-
-	// NOTENOTE: This is overriden on the client-side
-	pOperator->DoMuzzleFlash();
-
-	m_iClip1 = m_iClip1 - 1;
-}
-
-//-----------------------------------------------------------------------------
-// Purpose: 
-//-----------------------------------------------------------------------------
-void CWeaponAR2::FireNPCSecondaryAttack( CBaseCombatCharacter *pOperator, bool bUseWeaponAngles )
+void CWeaponAR2::FireSecondaryNpcAttack( CBaseCombatCharacter *pOperator, bool bUseWeaponAngles )
 {
 	WeaponSound( WPN_DOUBLE );
 
@@ -440,7 +405,7 @@ void CWeaponAR2::FireNPCSecondaryAttack( CBaseCombatCharacter *pOperator, bool b
 	float flRadius = RemapValClamped( flAmmoRatio, 0.0f, 1.0f, 4.0f, sk_weapon_ar2_alt_fire_radius.GetFloat() );
 
 	// Fire the bullets
-	Vector vecVelocity = vecAiming * GetNpcProjectileSpeed(); // i changed this
+	Vector vecVelocity = vecAiming * GetNpcProjectileSpeed();
 
 	// Fire the combine ball
 	CreateCombineBall(	vecSrc, 
@@ -449,51 +414,6 @@ void CWeaponAR2::FireNPCSecondaryAttack( CBaseCombatCharacter *pOperator, bool b
 		sk_weapon_ar2_alt_fire_mass.GetFloat(),
 		flDuration,
 		pNPC );
-}
-
-//-----------------------------------------------------------------------------
-// Purpose: 
-//-----------------------------------------------------------------------------
-void CWeaponAR2::Operator_ForceNPCFire( CBaseCombatCharacter *pOperator, bool bSecondary )
-{
-	if ( bSecondary )
-	{
-		FireNPCSecondaryAttack( pOperator, true );
-	}
-	else
-	{
-		// Ensure we have enough rounds in the clip
-		m_iClip1++;
-
-		FireNPCPrimaryAttack( pOperator, true );
-	}
-}
-
-//-----------------------------------------------------------------------------
-// Purpose: 
-// Input  : *pEvent - 
-//			*pOperator - 
-//-----------------------------------------------------------------------------
-void CWeaponAR2::Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator )
-{
-	switch( pEvent->event )
-	{ 
-		case EVENT_WEAPON_AR2:
-			{
-				FireNPCPrimaryAttack( pOperator, false );
-			}
-			break;
-
-		case EVENT_WEAPON_AR2_ALTFIRE:
-			{
-				FireNPCSecondaryAttack( pOperator, false );
-			}
-			break;
-
-		default:
-			CBaseCombatWeapon::Operator_HandleAnimEvent( pEvent, pOperator );
-			break;
-	}
 }
 
 //-----------------------------------------------------------------------------

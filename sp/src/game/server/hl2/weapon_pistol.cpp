@@ -65,7 +65,7 @@ public:
 	bool	Reload();
 	void	AddViewKick( void );
 	void	DryFire( void );
-	void	Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator );
+	int		GetNpcAttackAnimEvent( void ) { return EVENT_WEAPON_PISTOL_FIRE; }
 
 	void	UpdatePenaltyTime( void );
 
@@ -173,39 +173,6 @@ void CWeaponPistol::Precache( void )
 
 //-----------------------------------------------------------------------------
 // Purpose:
-// Input  :
-// Output :
-//-----------------------------------------------------------------------------
-void CWeaponPistol::Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator )
-{
-	switch( pEvent->event )
-	{
-		case EVENT_WEAPON_PISTOL_FIRE:
-		{
-			Vector vecShootOrigin, vecShootDir;
-			vecShootOrigin = pOperator->Weapon_ShootPosition();
-
-			CAI_BaseNPC *npc = pOperator->MyNPCPointer();
-			ASSERT( npc != NULL );
-
-			vecShootDir = npc->GetActualShootTrajectory( vecShootOrigin );
-
-			CSoundEnt::InsertSound( SOUND_COMBAT|SOUND_CONTEXT_GUNFIRE, pOperator->GetAbsOrigin(), SOUNDENT_VOLUME_PISTOL, 0.2, pOperator, SOUNDENT_CHANNEL_WEAPON, pOperator->GetEnemy() );
-
-			WeaponSound( SINGLE_NPC );
-			pOperator->FireBullets( GetNpcBulletCount(), vecShootOrigin, vecShootDir, GetNpcBulletSpread(), MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 1 );
-			pOperator->DoMuzzleFlash();
-			m_iClip1 = m_iClip1 - 1;
-		}
-		break;
-		default:
-			BaseClass::Operator_HandleAnimEvent( pEvent, pOperator );
-			break;
-	}
-}
-
-//-----------------------------------------------------------------------------
-// Purpose:
 //-----------------------------------------------------------------------------
 void CWeaponPistol::DryFire( void )
 {
@@ -227,10 +194,12 @@ void CWeaponPistol::PostFirePrimaryShot( void )
 
 	BaseClass::PostFirePrimaryShot();
 
-	m_nFireMode = FIREMODE_SEMI;
-
-	m_flLastAttackTime = gpGlobals->curtime;
+	// Register a muzzleflash for the AI
+	pOwner->SetMuzzleFlashTime( gpGlobals->curtime + 0.5 );
 	CSoundEnt::InsertSound( SOUND_COMBAT, GetAbsOrigin(), SOUNDENT_VOLUME_PISTOL, 0.1, GetOwner() );
+
+	m_nFireMode = FIREMODE_SEMI;
+	m_flLastAttackTime = gpGlobals->curtime;
 
 	m_flAccuracyPenalty += (PISTOL_ACCURACY_SHOT_PENALTY_PRIMARY * 0.75);
 	m_flAccuracyPenaltyDecayTime = gpGlobals->curtime + PISTOL_ACCURACY_DECAY_TIME_PRIMARY;
@@ -247,10 +216,12 @@ void CWeaponPistol::PostFireSecondaryShot( void )
 	if ( pOwner == NULL )
 	    return;
 
-	m_nFireMode = FIREMODE_FULLAUTO;
-
-	m_flLastAttackTime = gpGlobals->curtime;
+	// Register a muzzleflash for the AI
+	pOwner->SetMuzzleFlashTime( gpGlobals->curtime + 0.5 );
 	CSoundEnt::InsertSound( SOUND_COMBAT, GetAbsOrigin(), SOUNDENT_VOLUME_PISTOL, 0.1, GetOwner() );
+
+	m_nFireMode = FIREMODE_FULLAUTO;
+	m_flLastAttackTime = gpGlobals->curtime;
 
 	// Add an accuracy penalty which can move past our maximum penalty time if we're really spastic
 	m_flAccuracyPenalty += (PISTOL_ACCURACY_SHOT_PENALTY_PRIMARY * 0.75);

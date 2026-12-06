@@ -152,12 +152,79 @@ void CBaseCombatWeapon::Operator_FrameUpdate( CBaseCombatCharacter *pOperator )
 }
 
 //-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void CBaseCombatWeapon::FireNpcAttack( CBaseCombatCharacter *pOperator, bool bUseWeaponAngles )
+{
+	CAI_BaseNPC *npc = pOperator->MyNPCPointer();
+	ASSERT( npc != NULL );
+
+	Vector vecShootOrigin, vecShootDir;
+	if ( bUseWeaponAngles )
+	{
+		QAngle	angShootDir;
+		GetAttachment( LookupAttachment( "muzzle" ), vecShootOrigin, angShootDir );
+		AngleVectors( angShootDir, &vecShootDir );
+	}
+	else 
+	{
+		vecShootOrigin = pOperator->Weapon_ShootPosition();
+		vecShootDir = npc->GetActualShootTrajectory( vecShootOrigin );
+	}
+
+	pOperator->FireBullets( GetNpcBulletCount(), vecShootOrigin, vecShootDir, GetNpcSpread(), MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 1 );
+
+	// TODO: IMPLEMENT THESE!!!
+	if ( !GetNpcSoundPerAttack() )
+		WeaponSound( SINGLE_NPC );
+
+	if ( !GetNpcAmmoDrainPerAttack() )
+	{
+		int iAmmoDrain = GetNpcAmmoDrain();
+
+		// If the amount of ammo an npc will be left with is less than its ammodrain
+		// check if we should prevent the weapon from becoming empty or not.
+		if ( m_iClip1 - iAmmoDrain > iAmmoDrain || !GetNpcPreventEmptyAmmo() )
+			m_iClip1 -= GetNpcAmmoDrain();
+	}
+
+	// NOTENOTE: This is overriden on the client-side
+	pOperator->DoMuzzleFlash();
+
+	PostNpcAttack(pOperator);
+}
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void CBaseCombatWeapon::Operator_ForceNPCFire( CBaseCombatCharacter *pOperator, bool bSecondary )
+{
+	if ( bSecondary )
+	{
+		FireSecondaryNpcAttack( pOperator, true );
+	}
+	else
+	{
+		// Ensure we have enough rounds in the clip
+		m_iClip1 += GetNpcAmmoDrain();
+		FireNpcAttack( pOperator, true );
+	}
+}
+//-----------------------------------------------------------------------------
 // Purpose: 
 // Input  : *pEvent - 
 //			*pOperator - 
 //-----------------------------------------------------------------------------
+
 void CBaseCombatWeapon::Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator )
 {
+	DevMsg("Desired Attack Event is [%i]\n", GetNpcAttackAnimEvent());
+
+	if ( pEvent->event == GetNpcAttackAnimEvent() )
+		FireNpcAttack(pOperator, false);
+
+	if ( pEvent->event == GetSecondaryNpcAttackAnimEvent() )
+		FireSecondaryNpcAttack(pOperator, false);
+
 	if ( (pEvent->type & AE_TYPE_NEWEVENTSYSTEM) && (pEvent->type & AE_TYPE_SERVER) )
 	{
 		if ( pEvent->event == AE_NPC_WEAPON_FIRE )

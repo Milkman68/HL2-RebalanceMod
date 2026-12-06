@@ -50,6 +50,7 @@ public:
 	void	Precache( void );
 
 	int CapabilitiesGet( void ) { return bits_CAP_WEAPON_RANGE_ATTACK1; }
+	int	GetNpcAttackAnimEvent( void ) { return EVENT_WEAPON_SHOTGUN_FIRE; }
 
 /*	virtual const Vector& GetBulletSpread( void )
 	{
@@ -98,10 +99,6 @@ public:
 	void BurstThink( void );
 	void DryFire( void );
 //	int	 GetBurstSize( void ) { return 2; }
-
-	void FireNPCPrimaryAttack( CBaseCombatCharacter *pOperator, bool bUseWeaponAngles );
-	void Operator_ForceNPCFire( CBaseCombatCharacter  *pOperator, bool bSecondary );
-	void Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator );
 
 	ADD_PARAMETER_PLAYER_ONLY(NeedsPump, "needspump", bool, GetScriptBool,, true);
 	ADD_PARAMETER_PLAYER_ONLY(PumpDelay, "pump_delay", float, GetScriptFloat,, true);
@@ -184,67 +181,6 @@ void CWeaponShotgun::Precache( void )
 {
 	CBaseCombatWeapon::Precache();
 }
-
-//-----------------------------------------------------------------------------
-// Purpose: 
-// Input  : *pOperator - 
-//-----------------------------------------------------------------------------
-void CWeaponShotgun::FireNPCPrimaryAttack( CBaseCombatCharacter *pOperator, bool bUseWeaponAngles )
-{
-	Vector vecShootOrigin, vecShootDir;
-	CAI_BaseNPC *npc = pOperator->MyNPCPointer();
-	ASSERT( npc != NULL );
-	WeaponSound( SINGLE_NPC );
-	pOperator->DoMuzzleFlash();
-	m_iClip1 = m_iClip1 - 1;
-
-	if ( bUseWeaponAngles )
-	{
-		QAngle	angShootDir;
-		GetAttachment( LookupAttachment( "muzzle" ), vecShootOrigin, angShootDir );
-		AngleVectors( angShootDir, &vecShootDir );
-	}
-	else 
-	{
-		vecShootOrigin = pOperator->Weapon_ShootPosition();
-		vecShootDir = npc->GetActualShootTrajectory( vecShootOrigin );
-	}
-
-	pOperator->FireBullets( GetNpcBulletCount(), vecShootOrigin, vecShootDir, GetNpcBulletSpread(), MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 1 );
-}
-
-//-----------------------------------------------------------------------------
-// Purpose: 
-//-----------------------------------------------------------------------------
-void CWeaponShotgun::Operator_ForceNPCFire( CBaseCombatCharacter *pOperator, bool bSecondary )
-{
-	// Ensure we have enough rounds in the clip
-	m_iClip1++;
-
-	FireNPCPrimaryAttack( pOperator, true );
-}
-
-//-----------------------------------------------------------------------------
-// Purpose:
-// Input  :
-// Output :
-//-----------------------------------------------------------------------------
-void CWeaponShotgun::Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator )
-{
-	switch( pEvent->event )
-	{
-		case EVENT_WEAPON_SHOTGUN_FIRE:
-		{
-			FireNPCPrimaryAttack( pOperator, false );
-		}
-		break;
-
-		default:
-			CBaseCombatWeapon::Operator_HandleAnimEvent( pEvent, pOperator );
-			break;
-	}
-}
-
 
 //-----------------------------------------------------------------------------
 // Purpose:	When we shipped HL2, the shotgun weapon did not override the

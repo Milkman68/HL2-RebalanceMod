@@ -39,26 +39,8 @@ public:
 	bool	PrimaryShotConditions( void );
 	void	PostFirePrimaryShot( void );
 
-	void	Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator );
-
 	float	WeaponAutoAimScale()	{ return 0.6f; }
 	int		CapabilitiesGet( void ) { return bits_CAP_WEAPON_RANGE_ATTACK1; }
-#ifndef USE_NEW_PROFICIENCY_SYSTEM
-	virtual int		GetMinBurst(){ return 1;}
-	virtual int		GetMaxBurst(){ return 1;}
-	virtual float	GetMinRestTime(){ return 0.75; };
-	virtual float	GetMaxRestTime(){ return 1.25; };
-#endif
-//	virtual float 	GetFireRate(){ return 0.75; }
-	
-	void FireNPCPrimaryAttack( CBaseCombatCharacter *pOperator, Vector &vecShootOrigin, Vector &vecShootDir );
-	void Operator_ForceNPCFire( CBaseCombatCharacter *pOperator, bool bSecondary );
-	
-	/*virtual const Vector& GetBulletSpread( void )
-	{
-		static Vector cone = VECTOR_CONE_2DEGREES;
-		return cone;
-	}*/
 
 	DECLARE_SERVERCLASS();
 	DECLARE_DATADESC();
@@ -115,76 +97,6 @@ CWeapon357::CWeapon357( void )
 	m_fMaxRange1		= 1500;
 }
 //-----------------------------------------------------------------------------
-// Purpose:
-//-----------------------------------------------------------------------------
-void CWeapon357::Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator )
-{
-	CBasePlayer *pOwner = ToBasePlayer( GetOwner() );
-
-	switch( pEvent->event )
-	{
-		case EVENT_WEAPON_RELOAD:
-			{
-				CEffectData data;
-
-				// Emit six spent shells
-				for ( int i = 0; i < 6; i++ )
-				{
-					data.m_vOrigin = pOwner->WorldSpaceCenter() + RandomVector( -4, 4 );
-					data.m_vAngles = QAngle( 90, random->RandomInt( 0, 360 ), 0 );
-					data.m_nEntIndex = entindex();
-
-					DispatchEffect( "ShellEject", data );
-				}
-
-				break;
-			}
-		case EVENT_WEAPON_PISTOL_FIRE:
-			{
-				Vector vecShootOrigin, vecShootDir;
-				vecShootOrigin = pOperator->Weapon_ShootPosition();
-
-				CAI_BaseNPC *npc = pOperator->MyNPCPointer();
-				ASSERT( npc != NULL );
-
-				vecShootDir = npc->GetActualShootTrajectory( vecShootOrigin );
-
-				FireNPCPrimaryAttack( pOperator, vecShootOrigin, vecShootDir );
-			}
-			break;
-		default:
-			BaseClass::Operator_HandleAnimEvent( pEvent, pOperator );
-			break;
-	}
-}
-//-----------------------------------------------------------------------------
-// Purpose: 
-//-----------------------------------------------------------------------------
-void CWeapon357::FireNPCPrimaryAttack( CBaseCombatCharacter *pOperator, Vector &vecShootOrigin, Vector &vecShootDir )
-{
-	CSoundEnt::InsertSound( SOUND_COMBAT|SOUND_CONTEXT_GUNFIRE, pOperator->GetAbsOrigin(), SOUNDENT_VOLUME_PISTOL, 0.2, pOperator, SOUNDENT_CHANNEL_WEAPON, pOperator->GetEnemy() );
-
-	WeaponSound( SINGLE_NPC );
-	pOperator->FireBullets( GetNpcBulletCount(), vecShootOrigin, vecShootDir, GetNpcBulletSpread(), MAX_TRACE_LENGTH, m_iPrimaryAmmoType[INDEX_BASE], 1 );
-	pOperator->DoMuzzleFlash();
-	m_iClip1 = m_iClip1 - 1;
-}
-
-//-----------------------------------------------------------------------------
-// Purpose: Some things need this. (e.g. the new Force(X)Fire inputs or blindfire actbusy)
-//-----------------------------------------------------------------------------
-void CWeapon357::Operator_ForceNPCFire( CBaseCombatCharacter *pOperator, bool bSecondary )
-{
-	// Ensure we have enough rounds in the clip
-	m_iClip1++;
-
-	Vector vecShootOrigin, vecShootDir;
-	QAngle	angShootDir;
-	GetAttachment( LookupAttachment( "muzzle" ), vecShootOrigin, angShootDir );
-	AngleVectors( angShootDir, &vecShootDir );
-	FireNPCPrimaryAttack( pOperator, vecShootOrigin, vecShootDir );
-}
-//-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
 bool CWeapon357::PrimaryShotConditions( void )
@@ -220,6 +132,7 @@ void CWeapon357::PostFirePrimaryShot( void )
 
 	// Register a muzzleflash for the AI
 	pPlayer->SetMuzzleFlashTime( gpGlobals->curtime + 0.5 );
+	CSoundEnt::InsertSound( SOUND_COMBAT, GetAbsOrigin(), 600, 0.2, GetOwner() );
 
 	//Disorient the player
 	QAngle viewPunch = QAngle( -4, random->RandomFloat( -2, 2 ), 0 );
@@ -236,6 +149,4 @@ void CWeapon357::PostFirePrimaryShot( void )
 
 	if ( hl2r_new_screenshake_effects.GetBool() )
 		UTIL_ScreenShake( pPlayer->GetAbsOrigin(), 4.0 * viewPunch.Length(), 150.0, 0.25, 128, SHAKE_START );
-
-	CSoundEnt::InsertSound( SOUND_COMBAT, GetAbsOrigin(), 600, 0.2, GetOwner() );
 }

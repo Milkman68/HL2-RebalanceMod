@@ -53,8 +53,8 @@ public:
 
 	void	Precache( void );
 	void	Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator );
-	void	PrimaryAttack( void );
-	void	SecondaryAttack( void );
+	void	PrePrimaryAttack( void );
+	void	PreSecondaryAttack( void );
 	void	DecrementAmmo( CBaseCombatCharacter *pOwner );
 	void	ItemPostFrame( void );
 
@@ -262,7 +262,7 @@ bool CWeaponFrag::Reload( void )
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
-void CWeaponFrag::SecondaryAttack( void )
+void CWeaponFrag::PreSecondaryAttack( void )
 {
 	if ( m_bRedraw )
 		return;
@@ -303,7 +303,7 @@ void CWeaponFrag::SecondaryAttack( void )
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
-void CWeaponFrag::PrimaryAttack( void )
+void CWeaponFrag::PrePrimaryAttack( void )
 {
 	if ( m_bRedraw )
 		return;

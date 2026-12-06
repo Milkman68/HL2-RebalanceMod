@@ -46,10 +46,8 @@ public:
 
 	//virtual const Vector& GetBulletSpread( void );
 
-	void FireNPCPrimaryAttack( CBaseCombatCharacter *pOperator, bool bUseWeaponAngles );
-
-	void Operator_ForceNPCFire( CBaseCombatCharacter  *pOperator, bool bSecondary );
-	void Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator );
+	int		GetNpcAttackAnimEvent( void ) { return EVENT_WEAPON_PISTOL_FIRE; }
+	void	Operator_ForceNPCFire( CBaseCombatCharacter  *pOperator, bool bSecondary );
 
 	// Disabling this cause you can literally still pick it up anyway using +use
 /*	virtual void SetPickupTouch( void )

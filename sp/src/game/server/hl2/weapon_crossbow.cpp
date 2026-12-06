@@ -539,8 +539,8 @@ public:
 	CWeaponCrossbow( void );
 	
 	virtual void	Precache( void );
-	virtual void	PrimaryAttack( void );
-	virtual void	SecondaryAttack( void );
+	virtual void	PrePrimaryAttack( void );
+	virtual void	PreSecondaryAttack( void ) {} //NOTENOTE: The zooming is handled by the post/busy frames
 	virtual bool	Deploy( void );
 	virtual void	Drop( const Vector &vecVelocity );
 	virtual bool	Holster( CBaseCombatWeapon *pSwitchingTo = NULL );
@@ -656,7 +656,7 @@ void CWeaponCrossbow::Precache( void )
 //-----------------------------------------------------------------------------
 // Purpose:
 //-----------------------------------------------------------------------------
-void CWeaponCrossbow::PrimaryAttack( void )
+void CWeaponCrossbow::PrePrimaryAttack( void )
 {
 	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
     if ( !pPlayer )
@@ -668,14 +668,6 @@ void CWeaponCrossbow::PrimaryAttack( void )
 	// Start charging, if we can.
 	m_bIsCharging = true;
 	m_flChargeTime = gpGlobals->curtime;
-}
-
-//-----------------------------------------------------------------------------
-// Purpose:
-//-----------------------------------------------------------------------------
-void CWeaponCrossbow::SecondaryAttack( void )
-{
-	//NOTENOTE: The zooming is handled by the post/busy frames
 }
 
 //-----------------------------------------------------------------------------

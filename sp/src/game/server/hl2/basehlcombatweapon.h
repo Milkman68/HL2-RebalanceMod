@@ -5,6 +5,7 @@
 //=============================================================================//
 
 #include "basehlcombatweapon_shared.h"
+#include "npcevent.h"
 
 #ifndef BASEHLCOMBATWEAPON_H
 #define BASEHLCOMBATWEAPON_H

@@ -24,7 +24,6 @@
 
 ConVar    sk_plr_dmg_crowbar ( "sk_plr_dmg_crowbar","0");
 ConVar    sk_npc_dmg_crowbar ( "sk_npc_dmg_crowbar","0");
-ConVar    sk_crowbar_refire	 ( "sk_crowbar_refire_time","0.4");
 ConVar    sk_crowbar_range	 ( "sk_crowbar_range","75");
 
 extern ConVar hl2r_new_screenshake_effects;

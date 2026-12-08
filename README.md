@@ -7,13 +7,21 @@ HL2R is setup to work with the 2022 version of Visual Studios via the help of [t
 
 Also, HL2R Exposes the VPC macro "OUTBINDIR" to the lower level client/server base VPC's so that they can automatically appear in a steam-mounted HL2R Sourcemod. Make sure the path is valid before building by changing it to wherever the Sourcemod is located.
 
-
-#### ============Terms of Use:============
+# Terms of Use:
 I'm fine with just about anybody using my code, or basing their mod off of mine. I can't guarantee  it's all well-written or works flawlessly. But if you find any parts of it useful, then by all means you can copy/use it however you'd like. All I ask is that I'm credited in some form.
 
 If you need to discuss something with me about HL2R my Discord ID is: milkman67
+
+
+## On AI
+I want to to put it on record that HL2R is not and will continue not to be coded with any AI assistance / vibecoding whatsoever.
+I do admit however to using AI in one instance back in 2024 for this function [here](https://github.com/Milkman68/HL2-RebalanceMod/blob/main/sp/src/game/shared/hl2r/hl2r_campaign_manager.cpp#L731). I explained why I did this in the comment above, but its really not something I'm planning on doing in the future.
+
+The reason I'm adding this is cause I've seen firsthand many modding communities turn to AI these past few months. Imo its really a disservice to programming in general. The modding scene for all sorts of games, (even Sourcemods) are being drowned in a sea of AI slop. Half-Life 2 Rebalanced is, and will always continue to be human made.
+
+
                
-#### ============SOURCE 1 SDK LICENSE============
+## ============SOURCE 1 SDK LICENSE============
 
 Source SDK Copyright(c) Valve Corp.  
 

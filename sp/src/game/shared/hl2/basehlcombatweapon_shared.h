@@ -33,7 +33,7 @@ public:
 	DECLARE_NETWORKCLASS();
 	DECLARE_PREDICTABLE();
 
-	virtual bool	UseStagedAttackSystem( void ) { return true; }
+//	virtual bool	UseStagedAttackSystem( void ) { return true; }
 	virtual bool	WeaponShouldBeLowered( void );
 
 			bool	CanLower();

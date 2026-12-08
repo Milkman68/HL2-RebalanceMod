@@ -57,6 +57,12 @@ extern ConVar sk_combine_speed_mult;
 //#define COMBINE_GRENADE_FLUSH_TIME	3.0		// Don't try to flush an enemy who has been out of sight for longer than this.
 //#define COMBINE_GRENADE_FLUSH_DIST	256.0	// Don't try to flush an enemy who has moved farther than this distance from the last place I saw him.
 
+#define SUPPRESS_CURVE_MIN_DISTMULT 1.0f
+#define SUPPRESS_CURVE_MAX_DISTMULT 4.0f
+
+#define SUPPRESS_CURVE_MIN_CLIPMULT 0.5f
+#define SUPPRESS_CURVE_MAX_CLIPMULT 1.0f
+
 #define COMBINE_LIMP_HEALTH				20
 #define	COMBINE_MIN_GRENADE_CLEAR_DIST	250
 
@@ -678,8 +684,8 @@ float CNPC_Combine::MaxYawSpeed( void )
 //-----------------------------------------------------------------------------
 bool CNPC_Combine::ShouldMoveAndShoot()
 {
-	if( !IsElite() /*&& !m_AssaultBehavior.HasAssaultCue()*/ )
-		return false; 
+//	if( !IsElite() /*&& !m_AssaultBehavior.HasAssaultCue()*/ )
+//		return false; 
 	
 	if ( !GetEnemy() )
 		return false;
@@ -690,8 +696,8 @@ bool CNPC_Combine::ShouldMoveAndShoot()
  // 	if( IsCurSchedule( SCHED_COMBINE_HIDE_AND_RELOAD, false ) )
 //		return false;
 
-	if ( IsRunningFleeSchedule() )
-		return false;
+//	if ( IsRunningFleeSchedule() )
+//		return false;
 
  //	if( IsCurSchedule( SCHED_COMBINE_TAKE_COVER1, false ) )
 //		return false; 
@@ -1592,12 +1598,24 @@ void CNPC_Combine::BuildScheduleTestBits( void )
 	{
 		ClearCondition( COND_GOT_PUNTED );
 	}
+
+	float flSuppressTime = 1.0f;
+	if ( GetEnemy() )
+	{
+		// While the enemy is not visible, continue shooting for a set duration based on how far away they are.
+		float flEnemyDist = (GetAbsOrigin() - GetEnemy()->GetAbsOrigin()).Length();
+		flSuppressTime *= RemapValClamped(flEnemyDist, 256, 1024, SUPPRESS_CURVE_MIN_DISTMULT, SUPPRESS_CURVE_MAX_DISTMULT);
+
+		// Supress for less time the smaller our clipsize is.
+		float flClipSize = GetActiveWeapon()->GetMaxClip1();
+		flSuppressTime *= RemapValClamped(flClipSize, 5.0f, 30.0f, SUPPRESS_CURVE_MIN_CLIPMULT, SUPPRESS_CURVE_MAX_CLIPMULT);
+	}
 	
  	if ( GetEnemy() != NULL && ( IsRunningApproachEnemySchedule() && !IsElite() ) )
 	{
 		if( HasCondition(COND_CAN_RANGE_ATTACK1) && m_flTimeSawEnemyAgain != -1 )
 		{
-			if( (gpGlobals->curtime - m_flTimeSawEnemyAgain) >= 0.5f )
+			if( (gpGlobals->curtime - m_flTimeSawEnemyAgain) >= flSuppressTime )
 				SetCustomInterruptCondition( COND_CAN_RANGE_ATTACK1 );
 		}
 	}
@@ -1659,7 +1677,7 @@ Activity CNPC_Combine::NPC_TranslateActivity( Activity eNewActivity )
 	}
 		
 	
- 	if ( IsElite() && GetEnemy() != NULL )
+ 	if ( /*IsElite() && */GetEnemy() != NULL )
 	{
 		switch ( eNewActivity )
 		{
@@ -2584,7 +2602,7 @@ int CNPC_Combine::TranslateSchedule( int scheduleType )
 				return TranslateSchedule( SCHED_RANGE_ATTACK1 );
 			}
 
-			return TranslateSchedule( SCHED_COWER ); 
+			return TranslateSchedule( SCHED_FAIL ); 
 			break;
 		}
 		break;
@@ -3291,11 +3309,6 @@ bool CNPC_Combine::CanAltFireEnemy( bool bUseFreeKnowledge )
 }
 //-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
-#define SUPPRESS_CURVE_MIN_DISTMULT 1.0f
-#define SUPPRESS_CURVE_MAX_DISTMULT 4.0f
-
-#define SUPPRESS_CURVE_MIN_CLIPMULT 0.5f
-#define SUPPRESS_CURVE_MAX_CLIPMULT 1.0f
 
 bool CNPC_Combine::CanSuppressEnemy( void )
 {

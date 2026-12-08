@@ -274,24 +274,3 @@ float CWeaponAlyxGun::GetMaxRestTime( void )
 
 	return BaseClass::GetMaxRestTime();
 }
-//-----------------------------------------------------------------------------
-// Purpose: 
-//-----------------------------------------------------------------------------
-void CWeaponAlyxGun::AddViewKick( void )
-{
-	#define	MAX_VERTICAL_KICK	5.0f	//Degrees
-	#define	SLIDE_LIMIT			15.0f	//Seconds
-	
-	//Get the view kick
-	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
-
-	if ( pPlayer == NULL )
-		return;
-
-	DoMachineGunKick( pPlayer, MAX_VERTICAL_KICK, m_fFireDuration, SLIDE_LIMIT );
-
-	float flShakeScale = RemapValClamped( m_fFireDuration, 0.0f, 15.0f, 1.0f, 15.0f );
-
-	if ( hl2r_new_screenshake_effects.GetBool() )
-		UTIL_ScreenShake( pPlayer->GetAbsOrigin(), 0.75 * flShakeScale, 150.0, 0.25, 128, SHAKE_START );
-}

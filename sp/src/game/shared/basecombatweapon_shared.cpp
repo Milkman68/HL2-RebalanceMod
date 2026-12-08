@@ -355,65 +355,6 @@ const char *CBaseCombatWeapon::GetPrintName( void ) const
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
-/*
-QAngle CBaseCombatWeapon::ViewPunchImpulse( WpnData_ViewPunchTypes_t index )
-{
-	Vector4D impulseMin = GetWpnData().m_ViewPuchImpulse[index].min;
-	Vector4D impulseMax = GetWpnData().m_ViewPuchImpulse[index].max;
-
-	return QAngle( 
-		random->RandomFloat(impulseMin.x, impulseMax.x),
-		random->RandomFloat(impulseMin.y, impulseMax.y),
-		random->RandomFloat(impulseMin.z, impulseMax.z) );
-}
-
-//-----------------------------------------------------------------------------
-// Purpose: 
-//-----------------------------------------------------------------------------
-float CBaseCombatWeapon::ViewPunchResetScale( WpnData_ViewPunchTypes_t index )
-{
-	Vector4D impulseMin = GetWpnData().m_ViewPuchImpulse[index].min;
-	Vector4D impulseMax = GetWpnData().m_ViewPuchImpulse[index].max;
-
-	return random->RandomFloat(impulseMin.w, impulseMax.w);
-}
-*/
-//-----------------------------------------------------------------------------
-// Purpose: 
-//-----------------------------------------------------------------------------
-/*
-#define RandomFloatProgressive(perc, val1, val2, val3, val4) Lerp( perc, random->RandomFloat(val1, val2), random->RandomFloat(val3, val4) )
-QAngle CBaseCombatWeapon::ViewPunchImpulseProgressive( WpnData_ViewPunchTypes_t index1, WpnData_ViewPunchTypes_t index2, float perc )
-{
-	Vector4D impulseMinMin = GetWpnData().m_ViewPuchImpulse[index1].min;
-	Vector4D impulseMinMax = GetWpnData().m_ViewPuchImpulse[index1].max;
-
-	Vector4D impulseMaxMin = GetWpnData().m_ViewPuchImpulse[index2].min;
-	Vector4D impulseMaxMax = GetWpnData().m_ViewPuchImpulse[index2].max;
-
-	return QAngle( 
-		RandomFloatProgressive(perc, impulseMinMin.x, impulseMinMax.x, impulseMaxMin.x, impulseMaxMax.x),
-		RandomFloatProgressive(perc, impulseMinMin.y, impulseMinMax.y, impulseMaxMin.y, impulseMaxMax.y),
-		RandomFloatProgressive(perc, impulseMinMin.z, impulseMinMax.z, impulseMaxMin.z, impulseMaxMax.z) );
-}
-
-//-----------------------------------------------------------------------------
-// Purpose: 
-//-----------------------------------------------------------------------------
-float CBaseCombatWeapon::ViewPunchResetScaleProgressive( WpnData_ViewPunchTypes_t index1, WpnData_ViewPunchTypes_t index2, float perc )
-{
-	Vector4D impulseMinMin = GetWpnData().m_ViewPuchImpulse[index1].min;
-	Vector4D impulseMinMax = GetWpnData().m_ViewPuchImpulse[index1].max;
-
-	Vector4D impulseMaxMin = GetWpnData().m_ViewPuchImpulse[index2].min;
-	Vector4D impulseMaxMax = GetWpnData().m_ViewPuchImpulse[index2].max;
-
-	return RandomFloatProgressive(perc, impulseMinMin.w, impulseMinMax.w, impulseMaxMin.w, impulseMaxMax.w);
-}
-*/
-//-----------------------------------------------------------------------------
-// Purpose: 
-//-----------------------------------------------------------------------------
 int CBaseCombatWeapon::GetMaxClip1( void ) const
 {
 #if defined ( TF_DLL ) || defined ( TF_CLIENT_DLL )
@@ -1660,6 +1601,9 @@ bool CBaseCombatWeapon::DefaultDeploy( char *szViewModel, char *szWeaponModel, i
 	m_iFireCount2 = 0;
 	m_bInAttack = false;
 
+	m_nShotsFired1 = 0;
+	m_nShotsFired2 = 0;
+
 /*
 This code is disabled for now, because moving through the weapons in the carousel 
 selects and deploys each weapon as you pass it. (sjb)
@@ -1845,6 +1789,7 @@ bool CBaseCombatWeapon::IsAllowedToWithdrawFromCritBucket( float flDamage )
 void CBaseCombatWeapon::ItemPreFrame( void )
 {
 	MaintainIdealActivity();
+	UpdateShotPenalties();
 
 #ifndef CLIENT_DLL
 //#ifndef HL2_EPISODIC
@@ -1901,6 +1846,7 @@ void CBaseCombatWeapon::ItemPostFrame( void )
 
 	UpdateAutoFire();
 
+	UpdateShotPenalties();
 	if ( GetPrimaryFireIntervalSemiAuto() > 0.0f && !m_bInAttack && !m_bInReload && ( m_flSoonestPrimaryAttack < gpGlobals->curtime )  )
 	{
 		//Allow a refire as fast as the player can click
@@ -1913,6 +1859,16 @@ void CBaseCombatWeapon::ItemPostFrame( void )
 		//Allow a refire as fast as the player can click
 		if ( (pOwner->m_nButtons & IN_ATTACK2) == false )
 			m_flNextSecondaryAttack = gpGlobals->curtime - 0.1f;
+	}
+
+	if ( !m_bInAttack && ( pOwner->m_nButtons & IN_ATTACK ) == false )
+	{
+		m_nShotsFired1 = 0;
+	}
+
+	if ( !m_bInAttack && ( pOwner->m_nButtons & IN_ATTACK2 ) == false )
+	{
+		m_nShotsFired2 = 0;
 	}
 
 	//Track the duration of the fire
@@ -1964,14 +1920,14 @@ void CBaseCombatWeapon::ItemPostFrame( void )
 				bFired = ShouldBlockPrimaryFire();
 			}
 
-			if ( UseStagedAttackSystem() )
-			{
+		//	if ( UseStagedAttackSystem() )
+		//	{
 				PreSecondaryAttack();
-			}
-			else
-			{
-				SecondaryAttack();
-			}
+		//	}
+		//	else
+		//	{
+		//		SecondaryAttack();
+		//	}
 
 			// Secondary ammo doesn't have a reload animation
 			if ( UsesClipsForAmmo2() )
@@ -2014,14 +1970,14 @@ void CBaseCombatWeapon::ItemPostFrame( void )
 			{
 				 m_flNextPrimaryAttack = gpGlobals->curtime;
 			}
-			if ( UseStagedAttackSystem() )
-			{
+	//		if ( UseStagedAttackSystem() )
+	//		{
 				PrePrimaryAttack();
-			}
-			else
-			{
-				PrimaryAttack();
-			}
+	//		}
+	//		else
+	//		{
+	//			PrimaryAttack();
+	//		}
 
 			if ( AutoFiresFullClip() )
 			{
@@ -2080,6 +2036,7 @@ void CBaseCombatWeapon::HandleFireOnEmpty()
 //-----------------------------------------------------------------------------
 void CBaseCombatWeapon::ItemBusyFrame( void )
 {
+	UpdateShotPenalties();
 	UpdateAutoFire();
 }
 
@@ -2273,6 +2230,8 @@ bool CBaseCombatWeapon::DefaultReload( int iClipSize1, int iClipSize2, int iActi
 	if ( !bReload )
 		return false;
 
+	ResetShotPenalties();
+
 	// Breaks the pistol idk why tho
 //#ifdef CLIENT_DLL
 	// Play reload
@@ -2347,13 +2306,328 @@ Activity CBaseCombatWeapon::GetSecondaryAttackActivity( void )
 {
 	return ACT_VM_SECONDARYATTACK;
 }
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+extern ConVar hl2r_new_screenshake_effects;
 
-//-----------------------------------------------------------------------------
-// Purpose: Adds in view kick and weapon accuracy degradation effect
-//-----------------------------------------------------------------------------
-void CBaseCombatWeapon::AddViewKick( void )
+ConVar	hl2r_debug_new_viewpunch( "hl2r_debug_new_viewpunch_progressive", "0");
+ConVar	hl2r_debug_new_viewpunch_x( "hl2r_debug_new_viewpunch_x", "0");
+ConVar	hl2r_debug_new_viewpunch_y( "hl2r_debug_new_viewpunch_y", "0");
+ConVar	hl2r_debug_new_viewpunch_z( "hl2r_debug_new_viewpunch_z", "0");
+
+float CBaseCombatWeapon::GetViewPunchProgression( void )
 {
-	//NOTENOTE: By default, weapon will not kick up (defined per weapon)
+	float flPerc = m_flViewPunchPenalty;
+
+	if(hl2r_debug_new_viewpunch.GetBool())
+		DevMsg("ViewPunchPenalty is [%f]\n",flPerc);
+
+	flPerc *= (1.0f / (float)MAX_PENALTY);
+	switch((int)GetViewPunchCurve())
+	{
+	case TYPE_SMOOTH:
+		flPerc = (-cos(M_PI*flPerc) / 2) + 0.5f;
+	case TYPE_ACCEL:
+		flPerc = Sqr(flPerc);
+	case TYPE_DECCEL:
+		flPerc = 1.0f - Sqr(1.0f - flPerc);
+	}
+
+	if(hl2r_debug_new_viewpunch.GetBool())
+		DevMsg("ViewPunchPerc is [%f]\n\n",flPerc);
+
+	return flPerc;
+}
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void CBaseCombatWeapon::AddPrimaryViewKick( void )
+{
+	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
+	if (!pPlayer)
+		return;
+
+	QAngle vecPunch;
+	QAngle angles = pPlayer->GetLocalAngles();
+	float scale = 1.0;
+
+#ifndef CLIENT_DLL
+	bool bUseViewSnap = GetPrimaryViewSnap().Length() > 0.0f || GetPrimaryViewSnapMax().Length() > 0.0f;
+#endif
+
+	if ( (int)GetViewPunchCurve() == TYPE_NONE )
+	{
+		WpnVector8 PunchInfo;
+		PunchInfo.vec1 = GetPrimaryViewpunch().vec1;
+		PunchInfo.vec2 = GetPrimaryViewpunch().vec2;
+
+		float min_x = PunchInfo.vec1.x;	float max_x = PunchInfo.vec1.y;
+		float min_y = PunchInfo.vec1.z;	float max_y = PunchInfo.vec1.w;
+		float min_z = PunchInfo.vec2.x;	float max_z = PunchInfo.vec2.y;
+		float resetscale = PunchInfo.vec2.z;
+
+		vecPunch.x = random->RandomFloat(min_x, max_x);
+		vecPunch.y = random->RandomFloat(min_y, max_y);
+		vecPunch.z = random->RandomFloat(min_z, max_z);
+
+#ifndef CLIENT_DLL
+		if ( bUseViewSnap )
+		{
+			Vector4D SnapInfo;
+			SnapInfo = GetPrimaryViewSnap();
+
+			min_x = SnapInfo.x;	float max_x = SnapInfo.y;
+			min_y = SnapInfo.z;	float max_y = SnapInfo.w;
+
+			angles.x += random->RandomFloat(min_x, max_x);
+			angles.y += random->RandomFloat(min_y, max_y);
+			angles.z = 0;
+		}
+#endif
+		if ( resetscale > 0)
+			scale = resetscale;
+	}
+	else
+	{
+		float flPerc = GetViewPunchProgression();
+
+		WpnVector8 minPunchInfo;
+		minPunchInfo.vec1 = GetPrimaryViewpunch().vec1;
+		minPunchInfo.vec2 = GetPrimaryViewpunch().vec2;
+
+		float minmin_x = minPunchInfo.vec1.x;		float minmax_x = minPunchInfo.vec1.y;
+		float minmin_y = minPunchInfo.vec1.z;		float minmax_y = minPunchInfo.vec1.w;
+		float minmin_z = minPunchInfo.vec2.x;		float minmax_z = minPunchInfo.vec2.y;
+		float min_resetscale = minPunchInfo.vec2.z;
+
+		WpnVector8 maxPunchInfo;
+		maxPunchInfo.vec1 = GetPrimaryViewPunchMax().vec1;
+		maxPunchInfo.vec2 = GetPrimaryViewPunchMax().vec2;
+
+		float maxmin_x = maxPunchInfo.vec1.x;		float maxmax_x = maxPunchInfo.vec1.y;
+		float maxmin_y = maxPunchInfo.vec1.z;		float maxmax_y = maxPunchInfo.vec1.w;
+		float maxmin_z = maxPunchInfo.vec2.x;		float maxmax_z = maxPunchInfo.vec2.y;
+		float max_resetscale = maxPunchInfo.vec2.z;
+
+		if ( hl2r_debug_new_viewpunch_x.GetBool() )
+		{
+			DevMsg("MIN_X Angles are: MIN[%f] MAX[%f]\n", minmin_x, minmax_x);
+			DevMsg("MAX_X Angles are: MIN[%f] MAX[%f]\n\n", maxmin_x, maxmax_x);
+		}
+
+		if ( hl2r_debug_new_viewpunch_y.GetBool() )
+		{
+			DevMsg("MIN_Y Angles are: MIN[%f] MAX[%f]\n", minmin_y, minmax_y);
+			DevMsg("MAX_Y Angles are: MIN[%f] MAX[%f]\n\n", maxmin_y, maxmax_y);
+		}
+
+		if ( hl2r_debug_new_viewpunch_z.GetBool() )
+		{
+			DevMsg("MIN_Z Angles are: MIN[%f] MAX[%f]\n", minmin_z, minmax_z);
+			DevMsg("MAX_Z Angles are: MIN[%f] MAX[%f]\n\n", maxmin_z, maxmax_z);
+		}
+
+		vecPunch.x = Lerp(flPerc, random->RandomFloat(minmin_x, minmax_x), random->RandomFloat(maxmin_x, maxmax_x) );
+		vecPunch.y = Lerp(flPerc, random->RandomFloat(minmin_y, minmax_y), random->RandomFloat(maxmin_y, maxmax_y) );
+		vecPunch.z = Lerp(flPerc, random->RandomFloat(minmin_z, minmax_z), random->RandomFloat(maxmin_z, maxmax_z) );
+
+#ifndef CLIENT_DLL
+		if ( bUseViewSnap )
+		{
+			Vector4D minSnapInfo = GetPrimaryViewSnap();
+			minmin_x = minSnapInfo.x;		minmax_x = minSnapInfo.y;
+			minmin_y = minSnapInfo.z;		minmax_y = minSnapInfo.w;
+
+			Vector4D maxSnapInfo = GetPrimaryViewSnapMax();
+			maxmin_x = maxSnapInfo.x;	maxmax_x = maxSnapInfo.y;
+			maxmin_y = maxSnapInfo.z;	maxmax_y = maxSnapInfo.w;
+
+			angles.x += Lerp(flPerc, random->RandomFloat(minmin_x, minmax_x), random->RandomFloat(maxmin_x, maxmax_x) );
+			angles.y += Lerp(flPerc, random->RandomFloat(minmin_y, minmax_y), random->RandomFloat(maxmin_y, maxmax_y) );
+			angles.z = 0;
+		}
+#endif
+		if ( min_resetscale + max_resetscale > 0)
+			scale = random->RandomFloat(min_resetscale, max_resetscale);
+	}
+
+#ifndef CLIENT_DLL
+	//Clip this to our desired min/max
+	UTIL_ClipPunchAngleOffset( vecPunch, pPlayer->m_Local.m_vecPunchAngle, QAngle( 24.0f, 3.0f, 1.0f ) );
+#endif
+
+	float flShakeScale = GetPrimaryViewShakeScale();
+	if ( hl2r_new_screenshake_effects.GetBool() && flShakeScale > 0 )
+		UTIL_ScreenShake( pPlayer->GetAbsOrigin(), vecPunch.Length() * flShakeScale, 150.0, 0.25, 128, SHAKE_START );
+
+#ifndef CLIENT_DLL
+	if ( bUseViewSnap )
+		pPlayer->SnapEyeAngles( angles );
+#endif
+	if ( scale > 0.0f )
+		pPlayer->ViewPunchScale(scale);
+
+	pPlayer->ViewPunch(vecPunch);
+}
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void CBaseCombatWeapon::AddSecondaryViewKick( void )
+{
+	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
+	if (!pPlayer)
+		return;
+
+	QAngle vecPunch;
+	QAngle angles = pPlayer->GetLocalAngles();
+	float scale = 1.0;
+
+#ifndef CLIENT_DLL
+	bool bUseViewSnap = GetSecondaryViewSnap().Length() > 0.0f || GetSecondaryViewSnapMax().Length() > 0.0f;
+#endif
+
+	// NOTE: Assume weapons with distinct secondary attacks don't have a viewpunch curve!
+	if ( !SecondaryUsesPrimaryAmmo() || (int)GetViewPunchCurve() == TYPE_NONE )
+	{
+		WpnVector8 PunchInfo;
+		PunchInfo.vec1 = GetSecondaryViewpunch().vec1;
+		PunchInfo.vec2 = GetSecondaryViewpunch().vec2;
+
+		float min_x = PunchInfo.vec1.x;	float max_x = PunchInfo.vec1.y;
+		float min_y = PunchInfo.vec1.z;	float max_y = PunchInfo.vec1.w;
+		float min_z = PunchInfo.vec2.x;	float max_z = PunchInfo.vec2.y;
+		float resetscale = PunchInfo.vec2.z;
+
+		vecPunch.x = random->RandomFloat(min_x, max_x);
+		vecPunch.y = random->RandomFloat(min_y, max_y);
+		vecPunch.z = random->RandomFloat(min_z, max_z);
+
+#ifndef CLIENT_DLL
+		if ( bUseViewSnap )
+		{
+			Vector4D SnapInfo;
+			SnapInfo = GetSecondaryViewSnap();
+
+			min_x = SnapInfo.x;	float max_x = SnapInfo.y;
+			min_y = SnapInfo.z;	float max_y = SnapInfo.w;
+
+			angles.x += random->RandomFloat(min_x, max_x);
+			angles.y += random->RandomFloat(min_y, max_y);
+			angles.z = 0;
+		}
+#endif
+		if ( resetscale > 0)
+			scale = resetscale;
+	}
+	else
+	{
+		float flPerc = GetViewPunchProgression();
+
+		WpnVector8 minPunchInfo;
+		minPunchInfo.vec1 = GetSecondaryViewpunch().vec1;
+		minPunchInfo.vec2 = GetSecondaryViewpunch().vec2;
+
+		float minmin_x = minPunchInfo.vec1.x;		float minmax_x = minPunchInfo.vec1.y;
+		float minmin_y = minPunchInfo.vec1.z;		float minmax_y = minPunchInfo.vec1.w;
+		float minmin_z = minPunchInfo.vec2.x;		float minmax_z = minPunchInfo.vec2.y;
+		float min_resetscale = minPunchInfo.vec2.z;
+
+		WpnVector8 maxPunchInfo;
+		maxPunchInfo.vec1 = GetSecondaryViewPunchMax().vec1;
+		maxPunchInfo.vec2 = GetSecondaryViewPunchMax().vec2;
+
+		float maxmin_x = maxPunchInfo.vec1.x;		float maxmax_x = maxPunchInfo.vec1.y;
+		float maxmin_y = maxPunchInfo.vec1.z;		float maxmax_y = maxPunchInfo.vec1.w;
+		float maxmin_z = maxPunchInfo.vec2.x;		float maxmax_z = maxPunchInfo.vec2.y;
+		float max_resetscale = maxPunchInfo.vec2.z;
+
+		vecPunch.x = Lerp(flPerc, random->RandomFloat(minmin_x, minmax_x), random->RandomFloat(maxmin_x, maxmax_x) );
+		vecPunch.y = Lerp(flPerc, random->RandomFloat(minmin_y, minmax_y), random->RandomFloat(maxmin_y, maxmax_y) );
+		vecPunch.z = Lerp(flPerc, random->RandomFloat(minmin_z, minmax_z), random->RandomFloat(maxmin_z, maxmax_z) );
+
+#ifndef CLIENT_DLL
+		if ( bUseViewSnap )
+		{
+			Vector4D minSnapInfo = GetSecondaryViewSnap();
+			minmin_x = minSnapInfo.x;		minmax_x = minSnapInfo.y;
+			minmin_y = minSnapInfo.z;		minmax_y = minSnapInfo.w;
+
+			Vector4D maxSnapInfo = GetSecondaryViewSnapMax();
+			maxmin_x = maxSnapInfo.x;	maxmax_x = maxSnapInfo.y;
+			maxmin_y = maxSnapInfo.z;	maxmax_y = maxSnapInfo.w;
+
+			angles.x += Lerp(flPerc, random->RandomFloat(minmin_x, minmax_x), random->RandomFloat(maxmin_x, maxmax_x) );
+			angles.y += Lerp(flPerc, random->RandomFloat(minmin_y, minmax_y), random->RandomFloat(maxmin_y, maxmax_y) );
+			angles.z = 0;
+		}
+#endif
+
+		if ( min_resetscale + max_resetscale > 0)
+			scale = random->RandomFloat(min_resetscale, max_resetscale);
+	}
+
+#ifndef CLIENT_DLL
+	//Clip this to our desired min/max
+	UTIL_ClipPunchAngleOffset( vecPunch, pPlayer->m_Local.m_vecPunchAngle, QAngle( 24.0f, 3.0f, 1.0f ) );
+#endif
+
+	float flShakeScale = GetSecondaryViewShakeScale();
+	if ( hl2r_new_screenshake_effects.GetBool() && flShakeScale > 0 )
+		UTIL_ScreenShake( pPlayer->GetAbsOrigin(), vecPunch.Length() * flShakeScale, 150.0, 0.25, 128, SHAKE_START );
+
+#ifndef CLIENT_DLL
+	if ( bUseViewSnap )
+		pPlayer->SnapEyeAngles( angles );
+#endif
+	if ( scale > 0.0f )
+		pPlayer->ViewPunchScale(scale);
+
+	pPlayer->ViewPunch(vecPunch);
+}
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void CBaseCombatWeapon::UpdateShotPenalties( void )
+{
+	CBasePlayer *pOwner = ToBasePlayer( GetOwner() );
+	if ( pOwner == NULL )
+		return;
+
+	if ( (int)GetViewPunchCurve() == TYPE_NONE )
+		return;
+	
+	if ( pOwner->m_nButtons & IN_ATTACK )
+		return;
+	
+	if ( pOwner->m_nButtons & IN_ATTACK2 )
+		return;
+	
+	// Check our penalty time decay
+	if ( m_flViewPunchPenaltyDecayTime < gpGlobals->curtime )
+	{
+		m_flViewPunchPenalty -= ( gpGlobals->frametime * (MAX_PENALTY / GetViewPunchCurvePenaltyDecayTime()) );
+		m_flViewPunchPenalty = clamp( m_flViewPunchPenalty, 0.0f, MAX_PENALTY );
+	}
+}
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void CBaseCombatWeapon::AddShotPenalties( bool bSecondary )
+{
+	float flViewPunchPenalty = bSecondary ? GetSecondaryViewPunchPenalty() : GetPrimaryViewPunchPenalty();
+	float flViewPunchDecayTime = bSecondary ? GetSecondaryViewPunchPenaltyLength() : GetPrimaryViewPunchPenaltyLength();
+
+	m_flViewPunchPenalty = MIN(m_flViewPunchPenalty + flViewPunchPenalty, MAX_PENALTY);
+	m_flViewPunchPenaltyDecayTime = gpGlobals->curtime + flViewPunchDecayTime;
+}
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void CBaseCombatWeapon::ResetShotPenalties( void )
+{
+	m_flViewPunchPenalty = 0;
+	m_flViewPunchPenaltyDecayTime = 0;
 }
 
 //-----------------------------------------------------------------------------
@@ -2669,9 +2943,11 @@ void CBaseCombatWeapon::FirePrimaryAttack( void )
 
 	// If the attack has multiple fire events, extend the next time the player can shoot to
 	// encompass the entirety of the attack.
-	m_flNextPrimaryAttack += GetPrimaryAttackTime();
-	m_flNextSecondaryAttack += GetPrimaryAttackTime();
-	m_flSoonestPrimaryAttack += GetPrimaryAttackTime();
+	float flAttackTime = GetPrimaryAttackTime();
+
+	m_flNextPrimaryAttack += flAttackTime;
+	m_flNextSecondaryAttack += flAttackTime;
+	m_flSoonestPrimaryAttack += flAttackTime;
 
 	// Set this to true as we're going to be doing an attack for a period of time.
 	m_bInAttack = true;
@@ -2778,11 +3054,19 @@ void CBaseCombatWeapon::FirePrimaryShot( void )
 		pPlayer->SetSuitUpdate("!HEV_AMO0", FALSE, 0); 
 	}
 
-	//Add our view kick in
-	AddViewKick();
 	PostFirePrimaryShot();
+	AddPrimaryViewKick();
 }
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void CBaseCombatWeapon::PostFirePrimaryShot( void )
+{
+	if ( (int)GetViewPunchCurve() != TYPE_NONE )
+		AddShotPenalties(false);
 
+	m_nShotsFired1++;
+}
 //-----------------------------------------------------------------------------
 // Purpose:
 //-----------------------------------------------------------------------------
@@ -2840,9 +3124,11 @@ void CBaseCombatWeapon::FireSecondaryAttack( void )
 
 	// If the attack has multiple fire events, extend the next time the player can shoot to
 	// encompass the entirety of the attack.
-	m_flNextPrimaryAttack += GetSecondaryAttackTime();
-	m_flNextSecondaryAttack += GetSecondaryAttackTime();
-	m_flSoonestSecondaryAttack += GetSecondaryAttackTime();
+	float flAttackTime = GetSecondaryAttackTime();
+
+	m_flNextPrimaryAttack += flAttackTime;
+	m_flNextSecondaryAttack += flAttackTime;
+	m_flSoonestSecondaryAttack += flAttackTime;
 
 	// Set this to true as we're going to be doing an attack for a period of time.
 	m_bInAttack = true;
@@ -2950,10 +3236,20 @@ void CBaseCombatWeapon::FireSecondaryShot( void )
 		pPlayer->SetSuitUpdate("!HEV_AMO0", FALSE, 0); 
 	}
 
-	//Add our view kick in
-	AddViewKick();
 	PostFireSecondaryShot();
+	AddSecondaryViewKick();
 }
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void CBaseCombatWeapon::PostFireSecondaryShot( void )
+{
+	if ( (int)GetViewPunchCurve() != TYPE_NONE )
+		AddShotPenalties(true);
+
+	m_nShotsFired2++;
+}
+/*
 //-----------------------------------------------------------------------------
 // Purpose: Primary fire button attack
 //-----------------------------------------------------------------------------
@@ -3034,9 +3330,9 @@ void CBaseCombatWeapon::PrimaryAttack( void )
 	}
 
 	//Add our view kick in
-	AddViewKick();
+	//AddViewKick();
 }
-
+*/
 //-----------------------------------------------------------------------------
 // Purpose: Called every frame to check if the weapon is going through transition animations
 //-----------------------------------------------------------------------------

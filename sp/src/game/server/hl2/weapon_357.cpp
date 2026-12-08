@@ -133,20 +133,4 @@ void CWeapon357::PostFirePrimaryShot( void )
 	// Register a muzzleflash for the AI
 	pPlayer->SetMuzzleFlashTime( gpGlobals->curtime + 0.5 );
 	CSoundEnt::InsertSound( SOUND_COMBAT, GetAbsOrigin(), 600, 0.2, GetOwner() );
-
-	//Disorient the player
-	QAngle viewPunch = QAngle( -4, random->RandomFloat( -2, 2 ), 0 );
-
-	//Disorient the player
-	QAngle angles = pPlayer->GetLocalAngles();
-
-	angles.x += random->RandomInt( -0.5, -0.5 );
-	angles.y += random->RandomInt( -0.5, -0.5 );
-	angles.z = 0;
-
-	pPlayer->SnapEyeAngles( angles );
-	pPlayer->ViewPunch( viewPunch );
-
-	if ( hl2r_new_screenshake_effects.GetBool() )
-		UTIL_ScreenShake( pPlayer->GetAbsOrigin(), 4.0 * viewPunch.Length(), 150.0, 0.25, 128, SHAKE_START );
 }

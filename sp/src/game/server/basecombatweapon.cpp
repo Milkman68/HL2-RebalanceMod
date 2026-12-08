@@ -217,8 +217,6 @@ void CBaseCombatWeapon::Operator_ForceNPCFire( CBaseCombatCharacter *pOperator, 
 
 void CBaseCombatWeapon::Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator )
 {
-	DevMsg("Desired Attack Event is [%i]\n", GetNpcAttackAnimEvent());
-
 	if ( pEvent->event == GetNpcAttackAnimEvent() )
 		FireNpcAttack(pOperator, false);
 
@@ -789,8 +787,9 @@ void CBaseCombatWeapon::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_
 		// and then THROW AWAY a vital weapon, rendering them unable to continue the game.
 		//
 
+		// Don't auto pickup this weapon if its something we can swap to
 		CBaseCombatWeapon *pOldWeapon = pPlayer->Weapon_GetSlot( GetSlot(), GetPosition(true) );
-		if ( pPlayer->Weapon_CanSwapTo(pOldWeapon, this) )
+		if ( pOldWeapon && pPlayer->Weapon_CanSwapTo(pOldWeapon, this) )
 			return;
 
 		if ( pPlayer->BumpWeapon( this, true ) )

@@ -38,11 +38,13 @@ public:
 	virtual Activity	GetSecondaryAttackActivity( void )	{	return	ACT_VM_HITCENTER2;	}
 
 //	virtual	float	GetFireRate( void )								{	return	0.2f;	}
-	virtual float	GetRange( void )								{	return	32.0f;	}
+//	virtual float	GetRange( void )								{	return	32.0f;	}
 	virtual	float	GetDamageForActivity( Activity hitActivity )	{	return	1.0f;	}
 
 	virtual int		CapabilitiesGet( void );
 	virtual	int		WeaponMeleeAttack1Condition( float flDot, float flDist );
+
+	ADD_PARAMETER_PRIMARY_ONLY(	Range, "range", float, GetScriptFloat,,	true);
 
 protected:
 	virtual	void	ImpactEffect( trace_t &trace );

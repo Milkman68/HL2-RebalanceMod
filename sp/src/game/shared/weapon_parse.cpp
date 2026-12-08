@@ -554,12 +554,23 @@ void ParseKeySection( ProficiencyTable_t *table, ProficiencyTableIndex_t *index,
 // WeaponValues
 //-----------------------------------------------------------------------------
 
-float ReadTokenValue( const char *ptoken )
+// HACK: I honestly hate this, but im honestly too lazy to think of something cleaner.
+float ReadStringValue( const char *ptoken )
 {
 	if ( !Q_stricmp(ptoken, "true" ) )
 		return 1.0f;
 	else if ( !Q_stricmp(ptoken, "false" ) )
 		return 0.0f;
+	else if ( !Q_stricmp(ptoken, "none" ) )
+		return 0.0f;
+	else if ( !Q_stricmp(ptoken, "linear" ) )
+		return 1.0f;
+	else if ( !Q_stricmp(ptoken, "smooth" ) )
+		return 2.0f;
+	else if ( !Q_stricmp(ptoken, "accel" ) )
+		return 3.0f;
+	else if ( !Q_stricmp(ptoken, "deccel" ) )
+		return 4.0f;
 
 	return atof(ptoken);
 }
@@ -575,11 +586,11 @@ void ParseWeaponValueKey( KeyValues *pValueKey, WeaponParameter_t *param, int in
 	}
 	else if ( param->type == TYPE_INT )
 	{
-		GetParameterPtr(int)[index] = pValueKey->GetInt();
+		GetParameterPtr(int)[index] = ReadStringValue(pValueKey->GetString());
 	}
 	else if ( param->type == TYPE_FLOAT )
 	{
-		GetParameterPtr(float)[index] = pValueKey->GetFloat();
+		GetParameterPtr(float)[index] = ReadStringValue(pValueKey->GetString());
 	}
 	else if ( param->type == TYPE_VECTOR2 )
 	{
@@ -590,9 +601,9 @@ void ParseWeaponValueKey( KeyValues *pValueKey, WeaponParameter_t *param, int in
 		for(char* pszToken = strtok(szKeyString," \t"); pszToken != NULL; pszToken = strtok(NULL," \t"))
 		{
 			if(tokenindex == 0) // X
-				GetParameterPtr(Vector2D)[index].x = ReadTokenValue(pszToken);
+				GetParameterPtr(Vector2D)[index].x = ReadStringValue(pszToken);
 			if(tokenindex == 1) // Y
-				GetParameterPtr(Vector2D)[index].y = ReadTokenValue(pszToken);
+				GetParameterPtr(Vector2D)[index].y = ReadStringValue(pszToken);
 
 			tokenindex++;
 		}
@@ -606,11 +617,11 @@ void ParseWeaponValueKey( KeyValues *pValueKey, WeaponParameter_t *param, int in
 		for(char* pszToken = strtok(szKeyString," \t"); pszToken != NULL; pszToken = strtok(NULL," \t"))
 		{
 			if(tokenindex == 0) // X
-				GetParameterPtr(Vector)[index].x = ReadTokenValue(pszToken);
+				GetParameterPtr(Vector)[index].x = ReadStringValue(pszToken);
 			if(tokenindex == 1) // Y
-				GetParameterPtr(Vector)[index].y = ReadTokenValue(pszToken);
+				GetParameterPtr(Vector)[index].y = ReadStringValue(pszToken);
 			if(tokenindex == 2) // Z
-				GetParameterPtr(Vector)[index].z = ReadTokenValue(pszToken);
+				GetParameterPtr(Vector)[index].z = ReadStringValue(pszToken);
 
 			tokenindex++;
 		}
@@ -624,13 +635,13 @@ void ParseWeaponValueKey( KeyValues *pValueKey, WeaponParameter_t *param, int in
 		for(char* pszToken = strtok(szKeyString," \t"); pszToken != NULL; pszToken = strtok(NULL," \t"))
 		{
 			if(tokenindex == 0) // X
-				GetParameterPtr(Vector4D)[index].x = ReadTokenValue(pszToken);
+				GetParameterPtr(Vector4D)[index].x = ReadStringValue(pszToken);
 			if(tokenindex == 1) // Y
-				GetParameterPtr(Vector4D)[index].y = ReadTokenValue(pszToken);
+				GetParameterPtr(Vector4D)[index].y = ReadStringValue(pszToken);
 			if(tokenindex == 2) // Z
-				GetParameterPtr(Vector4D)[index].z = ReadTokenValue(pszToken);
+				GetParameterPtr(Vector4D)[index].z = ReadStringValue(pszToken);
 			if(tokenindex == 3) // W
-				GetParameterPtr(Vector4D)[index].w = ReadTokenValue(pszToken);
+				GetParameterPtr(Vector4D)[index].w = ReadStringValue(pszToken);
 
 			tokenindex++;
 		}
@@ -644,18 +655,18 @@ void ParseWeaponValueKey( KeyValues *pValueKey, WeaponParameter_t *param, int in
 		for(char* pszToken = strtok(szKeyString," \t"); pszToken != NULL; pszToken = strtok(NULL," \t"))
 		{
 			if(tokenindex == 0) // X
-				GetParameterPtr(WpnVector6)[index].vec1.x = ReadTokenValue(pszToken);
+				GetParameterPtr(WpnVector6)[index].vec1.x = ReadStringValue(pszToken);
 			if(tokenindex == 1) // Y
-				GetParameterPtr(WpnVector6)[index].vec1.y = ReadTokenValue(pszToken);
+				GetParameterPtr(WpnVector6)[index].vec1.y = ReadStringValue(pszToken);
 			if(tokenindex == 2) // Z
-				GetParameterPtr(WpnVector6)[index].vec1.z = ReadTokenValue(pszToken);
+				GetParameterPtr(WpnVector6)[index].vec1.z = ReadStringValue(pszToken);
 
 			if(tokenindex == 3) // X
-				GetParameterPtr(WpnVector6)[index].vec2.x = ReadTokenValue(pszToken);
+				GetParameterPtr(WpnVector6)[index].vec2.x = ReadStringValue(pszToken);
 			if(tokenindex == 4) // Y
-				GetParameterPtr(WpnVector6)[index].vec2.y = ReadTokenValue(pszToken);
+				GetParameterPtr(WpnVector6)[index].vec2.y = ReadStringValue(pszToken);
 			if(tokenindex == 5) // Z
-				GetParameterPtr(WpnVector6)[index].vec2.z = ReadTokenValue(pszToken);
+				GetParameterPtr(WpnVector6)[index].vec2.z = ReadStringValue(pszToken);
 
 			tokenindex++;
 		}
@@ -669,22 +680,22 @@ void ParseWeaponValueKey( KeyValues *pValueKey, WeaponParameter_t *param, int in
 		for(char* pszToken = strtok(szKeyString," \t"); pszToken != NULL; pszToken = strtok(NULL," \t"))
 		{
 			if(tokenindex == 0) // X
-				GetParameterPtr(WpnVector8)[index].vec1.x = ReadTokenValue(pszToken);
+				GetParameterPtr(WpnVector8)[index].vec1.x = ReadStringValue(pszToken);
 			if(tokenindex == 1) // Y
-				GetParameterPtr(WpnVector8)[index].vec1.y = ReadTokenValue(pszToken);
+				GetParameterPtr(WpnVector8)[index].vec1.y = ReadStringValue(pszToken);
 			if(tokenindex == 2) // Z
-				GetParameterPtr(WpnVector8)[index].vec1.z = ReadTokenValue(pszToken);
+				GetParameterPtr(WpnVector8)[index].vec1.z = ReadStringValue(pszToken);
 			if(tokenindex == 3) // W
-				GetParameterPtr(WpnVector8)[index].vec1.w = ReadTokenValue(pszToken);
+				GetParameterPtr(WpnVector8)[index].vec1.w = ReadStringValue(pszToken);
 
 			if(tokenindex == 4) // X
-				GetParameterPtr(WpnVector8)[index].vec2.x = ReadTokenValue(pszToken);
+				GetParameterPtr(WpnVector8)[index].vec2.x = ReadStringValue(pszToken);
 			if(tokenindex == 5) // Y
-				GetParameterPtr(WpnVector8)[index].vec2.y = ReadTokenValue(pszToken);
+				GetParameterPtr(WpnVector8)[index].vec2.y = ReadStringValue(pszToken);
 			if(tokenindex == 6) // Z
-				GetParameterPtr(WpnVector8)[index].vec2.z = ReadTokenValue(pszToken);
+				GetParameterPtr(WpnVector8)[index].vec2.z = ReadStringValue(pszToken);
 			if(tokenindex == 7) // W
-				GetParameterPtr(WpnVector8)[index].vec2.w = ReadTokenValue(pszToken);
+				GetParameterPtr(WpnVector8)[index].vec2.w = ReadStringValue(pszToken);
 
 			tokenindex++;
 		}
@@ -830,6 +841,7 @@ FileWeaponInfo_t::FileWeaponInfo_t()
 
 	PrimaryWeaponValuesList = new WeaponParameterList_t;
 	SecondaryWeaponValuesList = new WeaponParameterList_t;
+	SharedWeaponValuesList = new WeaponParameterList_t;
 	NpcWeaponValuesList = new WeaponParameterList_t;
 	SecondaryNpcWeaponValuesList = new WeaponParameterList_t;
 }
@@ -880,6 +892,7 @@ void FileWeaponInfo_t::Parse( KeyValues *pKeyValuesData, const char *szWeaponNam
 
 	PrimaryWeaponValuesList->Init();
 	SecondaryWeaponValuesList->Init();
+	SharedWeaponValuesList->Init();
 	NpcWeaponValuesList->Init();
 	SecondaryNpcWeaponValuesList->Init();
 
@@ -901,6 +914,13 @@ void FileWeaponInfo_t::Parse( KeyValues *pKeyValuesData, const char *szWeaponNam
 
 		SecondaryNpcWeaponValuesList->CopyList(PrimaryWeaponValuesList);
 		SecondaryNpcWeaponValuesList->Debug("NpcWeaponValuesList");
+	}
+
+	KeyValues *pSharedWpnParamsSection = pKeyValuesData->FindKey( "Shared" );
+	if ( pSharedWpnParamsSection  )
+	{
+		ParseWeaponParametersBlock(pSharedWpnParamsSection, SharedWeaponValuesList);
+		SharedWeaponValuesList->Debug("SharedWeaponValuesList");
 	}
 
 	KeyValues *pNpcWpnParamsSection = pKeyValuesData->FindKey( "Npc" );

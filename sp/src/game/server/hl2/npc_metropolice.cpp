@@ -63,6 +63,12 @@
 
 #define	METROPOLICE_BODYGROUP_MANHACK	1
 
+#define SUPPRESS_CURVE_MIN_DISTMULT 1.0f
+#define SUPPRESS_CURVE_MAX_DISTMULT 4.0f
+
+#define SUPPRESS_CURVE_MIN_CLIPMULT 0.5f
+#define SUPPRESS_CURVE_MAX_CLIPMULT 1.0f
+
 enum
 {
 	// NOTE: Exact #s are important, since they are referred to by number in schedules below
@@ -4623,7 +4629,7 @@ int CNPC_MetroPolice::TranslateSchedule( int scheduleType )
 				return TranslateSchedule( SCHED_RANGE_ATTACK1 );
 			}
 
-			return TranslateSchedule( SCHED_COWER ); 
+			return TranslateSchedule( SCHED_FAIL ); 
 			break;
 		}
 		break;
@@ -4647,7 +4653,7 @@ int CNPC_MetroPolice::TranslateSchedule( int scheduleType )
 //-----------------------------------------------------------------------------
 bool CNPC_MetroPolice::ShouldMoveAndShoot()
 {
- 	if( IsCurSchedule( SCHED_METROPOLICE_TAKE_COVER_FROM_ENEMY, false ) )
+ /*	if( IsCurSchedule( SCHED_METROPOLICE_TAKE_COVER_FROM_ENEMY, false ) )
 	{
 		m_flStopMoveShootTime = gpGlobals->curtime + random->RandomFloat( 0.4f, 0.6f );
 		return false;
@@ -4657,7 +4663,7 @@ bool CNPC_MetroPolice::ShouldMoveAndShoot()
 	{
 		m_flStopMoveShootTime = gpGlobals->curtime + random->RandomFloat( 0.4f, 0.6f );
 		return false;
-	}
+	}*/
 	
 	if ( HasSpawnFlags( SF_METROPOLICE_ARREST_ENEMY ) )
 		return false;
@@ -4668,8 +4674,8 @@ bool CNPC_MetroPolice::ShouldMoveAndShoot()
 	if ( HasCondition( COND_METROPOLICE_ON_FIRE ) )
 		return false;
 	
-	if ( IsRunningFleeSchedule() )
-		return false;
+//	if ( IsRunningFleeSchedule() )
+	//	return false;
 	
 	if ( BaseClass::ShouldMoveAndShoot() && !HasCondition( COND_NO_PRIMARY_AMMO ) )
 	{
@@ -5411,13 +5417,25 @@ void CNPC_MetroPolice::BuildScheduleTestBits( void )
 	{
 		m_flTimeSawEnemyAgain = NULL;
 	}
+
+	float flSuppressTime = 1.0f;
+	if ( GetEnemy() )
+	{
+		// While the enemy is not visible, continue shooting for a set duration based on how far away they are.
+		float flEnemyDist = (GetAbsOrigin() - GetEnemy()->GetAbsOrigin()).Length();
+		flSuppressTime *= RemapValClamped(flEnemyDist, 256, 1024, SUPPRESS_CURVE_MIN_DISTMULT, SUPPRESS_CURVE_MAX_DISTMULT);
+
+		// Supress for less time the smaller our clipsize is.
+		float flClipSize = GetActiveWeapon()->GetMaxClip1();
+		flSuppressTime *= RemapValClamped(flClipSize, 5.0f, 30.0f, SUPPRESS_CURVE_MIN_CLIPMULT, SUPPRESS_CURVE_MAX_CLIPMULT);
+	}
 	
 	if( IsCurSchedule( SCHED_METROPOLICE_ESTABLISH_LINE_OF_FIRE, false ) 
 	|| IsCurSchedule( SCHED_METROPOLICE_FLANK_ENEMY, false ) )
 	{
 		if( HasCondition(COND_CAN_RANGE_ATTACK1) && m_flTimeSawEnemyAgain != NULL )
 		{
-			if( (gpGlobals->curtime - m_flTimeSawEnemyAgain) >= 0.25f )
+			if( (gpGlobals->curtime - m_flTimeSawEnemyAgain) >= flSuppressTime )
 				SetCustomInterruptCondition( COND_CAN_RANGE_ATTACK1 );
 		}
 	}
@@ -5857,11 +5875,6 @@ bool CNPC_MetroPolice::CanBecomeElite( void )
 //-----------------------------------------------------------------------------
 // Purpose:
 //-----------------------------------------------------------------------------
-#define SUPPRESS_CURVE_MIN_DISTMULT 1.0f
-#define SUPPRESS_CURVE_MAX_DISTMULT 4.0f
-
-#define SUPPRESS_CURVE_MIN_CLIPMULT 0.5f
-#define SUPPRESS_CURVE_MAX_CLIPMULT 1.0f
 
 bool CNPC_MetroPolice::CanSuppressEnemy( void )
 {

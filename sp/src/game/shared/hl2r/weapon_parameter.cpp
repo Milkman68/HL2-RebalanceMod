@@ -11,25 +11,29 @@ static WeaponParameterInfo_t WpnParamInfo[] =
 	{ TYPE_FLOAT,		1,		"fireinterval" },
 	{ TYPE_FLOAT,		1,		"fireinterval_semiauto" },
 	{ TYPE_BOOL,		1,		"fireinterval_add_animtime" },
-
 	{ TYPE_FLOAT,		1,		"firerate" },
 	{ TYPE_INT,			1,		"bullets" },
 	{ TYPE_INT,			1,		"ammo_drain" },
 	{ TYPE_BOOL,		1,		"ammo_drain_per_attack" },
-
 	{ TYPE_BOOL,		1,		"sound_per_attack" },
-
 	{ TYPE_VECTOR3,		2,		"spreadcone" },
-	{ TYPE_FLOAT,		1,		"spreadcone_time" },
 
-	{ TYPE_VECTOR8,		2,		"viewpunch_impulse" },
-	{ TYPE_FLOAT,		1,		"viewpunch_time" },
+	// Viewpunch Parameters
+	{ TYPE_VECTOR8,		1,		"viewpunch" },
+	{ TYPE_VECTOR8,		1,		"viewpunch_max" },
+	{ TYPE_FLOAT,		1,		"viewpunch_penalty_percent" },
+	{ TYPE_FLOAT,		1,		"viewpunch_penalty_length" },
+	{ TYPE_FLOAT,		1,		"viewpunch_curve" },
+	{ TYPE_FLOAT,		1,		"viewpunch_curve_penalty_decay_time" },
 
+	{ TYPE_VECTOR4,		1,		"viewsnap" },
+	{ TYPE_VECTOR4,		1,		"viewsnap_max" },
+	{ TYPE_FLOAT,		1,		"viewshake_scale" },
+
+	// Misc Parameters
 	{ TYPE_FLOAT,		1,		"charge_time" },
 	{ TYPE_FLOAT,		1,		"timer" },
-	{ TYPE_FLOAT,		1,		"max_range" },
-
-	// Projectile Parameters
+	{ TYPE_FLOAT,		1,		"range" },
 	{ TYPE_FLOAT,		1,		"projectile_speed" },
 
 	// Shotgun Parameters

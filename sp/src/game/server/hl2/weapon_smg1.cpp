@@ -38,17 +38,7 @@ public:
 	DECLARE_SERVERCLASS();
 	
 	void	Precache( void );
-	void	AddViewKick( void );
 	void	FireSecondaryShot( void );
-
-#ifndef USE_NEW_PROFICIENCY_SYSTEM
-	int		GetMinBurst() { return 4; }
-	int		GetMaxBurst() { return 5; }
-	float	GetMinRestTime( void ) { return 0.2f; }
-	float	GetMaxRestTime( void ) { return 0.4f; }
-#endif
-	//float 	GetBurstCycleRate( void ){ return 0.055; }
-	//int		GetBurstSize( void ){ return 3.0; }
 
 	virtual void Equip( CBaseCombatCharacter *pOwner );
 	bool	Reload( void );
@@ -65,6 +55,9 @@ public:
 	void	FireSecondaryNpcAttack( CBaseCombatCharacter *pOperator, bool bUseWeaponAngles );
 
 	DECLARE_ACTTABLE();
+
+	ADD_PARAMETER_SECONDARY_ONLY( ProjectileSpeed,	"projectile_speed",		float, GetScriptFloat,, true);
+	ADD_PARAMETER_SECONDARY_ONLY( ProjectileGravity,"projectile_gravity",	float, GetScriptFloat,, true);
 
 protected:
 
@@ -144,8 +137,6 @@ CWeaponSMG1::CWeaponSMG1( )
 {
 	m_fMinRange1		= 0;
 	m_fMaxRange1		= 1000;
-	
-	//m_iFireMode = FIREMODE_3RNDBURST;
 
 	m_bAltFiresUnderwater = false;
 }
@@ -209,13 +200,13 @@ void CWeaponSMG1::FireSecondaryNpcAttack( CBaseCombatCharacter *pOperator, bool 
 //-----------------------------------------------------------------------------
 Activity CWeaponSMG1::GetPrimaryAttackActivity( void )
 {
-	if ( m_nShotsFired < 2 )
+	if ( m_nShotsFired1 < 2 )
 		return ACT_VM_PRIMARYATTACK;
 
-	if ( m_nShotsFired < 3 )
+	if ( m_nShotsFired1 < 3 )
 		return ACT_VM_RECOIL1;
 	
-	if ( m_nShotsFired < 4 )
+	if ( m_nShotsFired1 < 4 )
 		return ACT_VM_RECOIL2;
 
 	return ACT_VM_RECOIL3;
@@ -241,29 +232,6 @@ bool CWeaponSMG1::Reload( void )
 
 	return fRet;
 }
-
-//-----------------------------------------------------------------------------
-// Purpose: 
-//-----------------------------------------------------------------------------
-void CWeaponSMG1::AddViewKick( void )
-{
-	#define	MAX_VERTICAL_KICK	15.0f	//Degrees
-	#define	SLIDE_LIMIT			15.0f	//Seconds
-	
-	//Get the view kick
-	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
-
-	if ( pPlayer == NULL )
-		return;
-
-	DoMachineGunKick( pPlayer, MAX_VERTICAL_KICK, m_fFireDuration, SLIDE_LIMIT );
-
-	float flShakeScale = RemapValClamped( m_fFireDuration, 0.0f, 15.0f, 1.0f, 15.0f );
-
-	if ( hl2r_new_screenshake_effects.GetBool() )
-		UTIL_ScreenShake( pPlayer->GetAbsOrigin(), 0.75 * flShakeScale, 150.0, 0.25, 128, SHAKE_START );
-}
-
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
@@ -277,11 +245,6 @@ void CWeaponSMG1::FireSecondaryShot( void )
 
 	if ( !SecondaryShotConditions() )
 		return;
-
-	QAngle viewPunch = QAngle( -5, random->RandomFloat(-2.0, 2.0), 0 );
-
-	if ( hl2r_new_viewpunch_effects.GetBool() )
-		pPlayer->ViewPunch( viewPunch );
 
 	//Must have ammo
 	if ( ( pPlayer->GetAmmoCount( m_iSecondaryAmmoType ) <= 0 ) || ( pPlayer->GetWaterLevel() == 3 ) )
@@ -317,6 +280,7 @@ void CWeaponSMG1::FireSecondaryShot( void )
 	pGrenade->SetMoveType( MOVETYPE_FLYGRAVITY, MOVECOLLIDE_FLY_BOUNCE ); 
 	pGrenade->SetThrower( GetOwner() );
 	pGrenade->SetDamage( sk_plr_dmg_smg1_grenade.GetFloat() );
+	pGrenade->SetGravity( UTIL_ScaleForGravity( GetNpcProjectileGravity() ) );
 
 	SendWeaponAnim( ACT_VM_SECONDARYATTACK );
 
@@ -330,6 +294,11 @@ void CWeaponSMG1::FireSecondaryShot( void )
 
 	// Register a muzzleflash for the AI.
 	pPlayer->SetMuzzleFlashTime( gpGlobals->curtime + 0.5 );	
+
+	PostFireSecondaryShot();
+
+	if ( hl2r_new_viewpunch_effects.GetBool() )
+		AddSecondaryViewKick();
 }
 
 #define	COMBINE_MIN_GRENADE_CLEAR_DIST 512

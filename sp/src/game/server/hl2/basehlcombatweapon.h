@@ -30,22 +30,22 @@ public:
 //	void	PrimaryAttack( void );
 
 	// Default calls through to m_hOwner, but plasma weapons can override and shoot projectiles here.
-	virtual void	ItemPostFrame( void );
+//	virtual void	ItemPostFrame( void );
 	virtual void	FireBullets( const FireBulletsInfo_t &info );
 	//virtual float	GetFireRate( void ) = 0;
 	virtual int		WeaponRangeAttack1Condition( float flDot, float flDist );
-	virtual bool	Deploy( void );
+//	virtual bool	Deploy( void );
 
 //	virtual const Vector &GetBulletSpread( void );
 
 	int				WeaponSoundRealtime( WeaponSound_t shoot_type );
 
 	// utility function
-	static void DoMachineGunKick( CBasePlayer *pPlayer, float maxVerticleKickAngle, float fireDurationTime, float slideLimitTime );
+//	static void DoMachineGunKick( CBasePlayer *pPlayer, float maxVerticleKickAngle, float fireDurationTime, float slideLimitTime );
 
 protected:
 
-	int	m_nShotsFired;	// Number of consecutive shots fired
+//	int	m_nShotsFired;	// Number of consecutive shots fired
 
 	float	m_flNextSoundTime;	// real-time clock of when to make next sound
 };

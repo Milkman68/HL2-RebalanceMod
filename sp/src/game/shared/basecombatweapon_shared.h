@@ -292,10 +292,10 @@ public:
 	virtual void			UpdateAutoFire( void );
 
 	// Weapon firing
-	virtual void			PrimaryAttack( void );						// do "+ATTACK"
-	virtual void			SecondaryAttack( void ) { return; }			// do "+ATTACK2"
+//	virtual void			PrimaryAttack( void );						// do "+ATTACK"
+//	virtual void			SecondaryAttack( void ) { return; }			// do "+ATTACK2"
 
-	virtual bool			UseStagedAttackSystem( void ) { return false; }
+//	virtual bool			UseStagedAttackSystem( void ) { return false; }
 
 	// New Weapon firing
 
@@ -308,7 +308,7 @@ public:
 	// Primary shots:
 	virtual bool			PrimaryShotConditions( void );
 	virtual void			FirePrimaryShot( void );
-	virtual void			PostFirePrimaryShot( void ) {};
+	virtual void			PostFirePrimaryShot( void );
 
 
 	// Secondary attacks:
@@ -319,7 +319,7 @@ public:
 	// Secondary shots:
 	virtual bool			SecondaryShotConditions( void );
 	virtual void			FireSecondaryShot( void );
-	virtual void			PostFireSecondaryShot( void ) {};
+	virtual void			PostFireSecondaryShot( void );
 
 
 	// Firing animations
@@ -368,7 +368,7 @@ public:
 #ifndef CLIENT_DLL
 	void					DoImpactEffect( trace_t &tr, int nDamageType );
 #endif
-		
+
 #define ADD_PARAMETER( name, valuename, returntype, returnfunc, accessor, printdebug)																							\
 	virtual returntype			GetPrimary ##name##( int index = 0 )	{ return (returntype)(GetWpnData().returnfunc(TYPE_PRIMARY, valuename, index, printdebug)accessor); }		\
 	virtual returntype			GetSecondary ##name##( int index = 0 )	{ return (returntype)(GetWpnData().returnfunc(TYPE_SECONDARY, valuename, index, printdebug)accessor); }		\
@@ -389,19 +389,35 @@ public:
 #define ADD_PARAMETER_PRIMARY_ONLY( name, valuename, returntype, returnfunc, accessor, printdebug)														\
 	virtual returntype			Get ##name##( int index = 0 )		{ return (returntype)(GetWpnData().returnfunc(TYPE_PRIMARY, valuename, index, printdebug)accessor); }	\
 	virtual returntype			GetNpc ##name##( int index = 0 )	{ return (returntype)(GetWpnData().returnfunc(TYPE_PRIMARY, valuename, index, printdebug)accessor); }
+		
+#define ADD_PARAMETER_SHARED_ONLY( name, valuename, returntype, returnfunc, accessor, printdebug)														\
+	virtual returntype			Get ##name##( int index = 0 )		{ return (returntype)(GetWpnData().returnfunc(TYPE_SHARED, valuename, index, printdebug)accessor); }
+
 	
-	ADD_PARAMETER_PLAYER_ONLY(FireCount,				"firecount",					int,		GetScriptInt,,			true)
-	ADD_PARAMETER_PLAYER_ONLY(FireInterval,				"fireinterval",					float,		GetScriptFloat,,		true)
-	ADD_PARAMETER_PLAYER_ONLY(FireIntervalSemiAuto,		"fireinterval_semiauto",		float,		GetScriptFloat,,		false)
-	ADD_PARAMETER_PLAYER_ONLY(FireIntervalAddAnimTime,	"fireinterval_add_animtime",	bool,		GetScriptBool,,			true)
-	ADD_PARAMETER(FireRate,								"firerate",						float,		GetScriptFloat,,		true)
-	ADD_PARAMETER(BulletCount,							"bullets",						int,		GetScriptInt,,			true)
-	ADD_PARAMETER(AmmoDrain,							"ammo_drain",					int,		GetScriptInt,,			false)
-	ADD_PARAMETER_NPC_ONLY(PreventEmptyAmmo,			"prevent_empty_ammo",			bool,		GetScriptBool,,			false)
-	ADD_PARAMETER(AmmoDrainPerAttack,					"ammo_drain_per_attack",		bool,		GetScriptBool,,			false)
-	ADD_PARAMETER(SoundPerAttack,						"sound_per_attack",				bool,		GetScriptBool,,			true)
-	ADD_PARAMETER(BulletSpread,							"spreadcone",					Vector,		GetScriptVector3,,		true)
-	ADD_PARAMETER(SpreadBias,							"spreadcone",					float,		GetScriptVector3, .z,	true)
+	ADD_PARAMETER_PLAYER_ONLY(FireCount,						"firecount",							int,		GetScriptInt,,			true)
+	ADD_PARAMETER_PLAYER_ONLY(FireInterval,						"fireinterval",							float,		GetScriptFloat,,		true)
+	ADD_PARAMETER_PLAYER_ONLY(FireIntervalSemiAuto,				"fireinterval_semiauto",				float,		GetScriptFloat,,		false)
+	ADD_PARAMETER_PLAYER_ONLY(FireIntervalAddAnimTime,			"fireinterval_add_animtime",			bool,		GetScriptBool,,			true)
+	ADD_PARAMETER(FireRate,										"firerate",								float,		GetScriptFloat,,		true)
+	ADD_PARAMETER(BulletCount,									"bullets",								int,		GetScriptInt,,			false)
+	ADD_PARAMETER(AmmoDrain,									"ammo_drain",							int,		GetScriptInt,,			false)
+	ADD_PARAMETER_NPC_ONLY(PreventEmptyAmmo,					"prevent_empty_ammo",					bool,		GetScriptBool,,			false)
+	ADD_PARAMETER(AmmoDrainPerAttack,							"ammo_drain_per_attack",				bool,		GetScriptBool,,			false)
+	ADD_PARAMETER(SoundPerAttack,								"sound_per_attack",						bool,		GetScriptBool,,			true)
+	ADD_PARAMETER(BulletSpread,									"spreadcone",							Vector,		GetScriptVector3,,		true)
+	ADD_PARAMETER(SpreadBias,									"spreadcone",							float,		GetScriptVector3, .z,	true)
+
+	ADD_PARAMETER_PLAYER_ONLY(Viewpunch,						"viewpunch",							WpnVector8,	GetScriptVector8,,		true)
+	ADD_PARAMETER_PLAYER_ONLY(ViewPunchMax,						"viewpunch_max",						WpnVector8,	GetScriptVector8,,		true)
+	ADD_PARAMETER_PLAYER_ONLY(ViewPunchPenalty,					"viewpunch_penalty_percent",			float,		GetScriptFloat,,		true)
+	ADD_PARAMETER_PLAYER_ONLY(ViewPunchPenaltyLength,			"viewpunch_penalty_length",				float,		GetScriptFloat,,		true)
+	ADD_PARAMETER_SHARED_ONLY(ViewPunchCurve,					"viewpunch_curve",						float,		GetScriptFloat,,		false)
+	ADD_PARAMETER_SHARED_ONLY(ViewPunchCurvePenaltyDecayTime,	"viewpunch_curve_penalty_decay_time",	float,		GetScriptFloat,,		true)
+
+	ADD_PARAMETER_PLAYER_ONLY(ViewSnap,							"viewsnap",								Vector4D,	GetScriptVector4,,		false)
+	ADD_PARAMETER_PLAYER_ONLY(ViewSnapMax,						"viewsnap_max",							Vector4D,	GetScriptVector4,,		false)
+	ADD_PARAMETER_PLAYER_ONLY(ViewShakeScale,					"viewshake_scale",						float,		GetScriptFloat,,		false)
+
 
 	virtual float			GetPrimaryAttackTime( void );
 	virtual float			GetSecondaryAttackTime( void );
@@ -429,7 +445,13 @@ public:
 	inline void				SetActivity( Activity eActivity ) { m_Activity = eActivity; }
 	inline Activity			GetActivity( void ) { return m_Activity; }
 
-	virtual void			AddViewKick( void );	// Add in the view kick for the weapon
+	virtual float			GetViewPunchProgression( void );
+	virtual void			AddPrimaryViewKick( void );	// Add in the view kick for the weapon
+	virtual void			AddSecondaryViewKick( void );	// Add in the view kick for the weapon
+
+	virtual void			UpdateShotPenalties( void );
+	virtual void			AddShotPenalties( bool bSecondary );
+	virtual void			ResetShotPenalties( void );
 
 	virtual char			*GetDeathNoticeName( void );	// Get the string to print death notices with
 
@@ -682,7 +704,13 @@ public:
 	CNetworkVar( float, m_flNextSecondaryAttack );					// soonest time ItemPostFrame will call SecondaryAttack
 
 	CNetworkVar( float, m_flSoonestPrimaryAttack );				// Fastest time a primary attack can happen if we're not holding the fire button
-	CNetworkVar( float, m_flSoonestSecondaryAttack )			// Fastest time a secondary attack can happen if we're not holding the fire button
+	CNetworkVar( float, m_flSoonestSecondaryAttack )			// Fastest time a secondary attack can happen if we're not holding the fire button )
+
+	float	m_flViewPunchPenalty;
+	float	m_flViewPunchPenaltyDecayTime;
+
+	int		m_nShotsFired1;
+	int		m_nShotsFired2;
 
 	CNetworkVar( float, m_flTimeWeaponIdle );							// soonest time ItemPostFrame will call WeaponIdle
 	// Weapon state
@@ -807,6 +835,16 @@ public:
 	bool					SetIdealActivity( Activity ideal );
 	virtual float			GetActivityAnimSpeed( Activity ideal );
 	void					MaintainIdealActivity( void );
+
+	#define MAX_PENALTY 100
+	enum eShotPenaltyLerpType // IMPORTANT NOTE: These values are meant to be paired with the ones in weapon_parameter.cpp!!!!
+	{
+		TYPE_NONE = 0,
+		TYPE_LINEAR,
+		TYPE_SMOOTH,
+		TYPE_ACCEL,
+		TYPE_DECCEL,
+	};
 
 private:
 	Activity				m_Activity;

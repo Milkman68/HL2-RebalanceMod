@@ -23,9 +23,6 @@
 #include "tier0/memdbgon.h"
 
 extern ConVar sk_auto_reload_time;
-extern ConVar sk_plr_num_shotgun_pellets;
-extern ConVar sk_plr_num_shotgun_pellets_double;
-extern ConVar sk_npc_num_shotgun_pellets;
 extern ConVar hl2r_bullet_tracer_freq;
 extern ConVar hl2r_new_screenshake_effects;
 
@@ -52,31 +49,6 @@ public:
 	int CapabilitiesGet( void ) { return bits_CAP_WEAPON_RANGE_ATTACK1; }
 	int	GetNpcAttackAnimEvent( void ) { return EVENT_WEAPON_SHOTGUN_FIRE; }
 
-/*	virtual const Vector& GetBulletSpread( void )
-	{
-		static Vector vitalAllyCone = VECTOR_CONE_3DEGREES;
-		static Vector cone;
-				
-	//	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
-
-		if( GetOwner() && (GetOwner()->Classify() == CLASS_PLAYER_ALLY_VITAL) )
-		{
-			// Give Alyx's shotgun blasts more a more directed punch. She needs
-			// to be at least as deadly as she would be with her pistol to stay interesting (sjb)
-			return vitalAllyCone;
-		}
-
-		cone = VECTOR_CONE_9DEGREES;	
-		return cone;
-	}*/
-#ifndef USE_NEW_PROFICIENCY_SYSTEM
-	virtual int				GetMinBurst() { return 1; }
-	virtual int				GetMaxBurst() { return 3; }
-
-	virtual float			GetMinRestTime();
-	virtual float			GetMaxRestTime();
-#endif
-
 //	virtual float			GetFireRate( int index );
 
 	bool StartReload( void );
@@ -98,7 +70,6 @@ public:
 
 	void BurstThink( void );
 	void DryFire( void );
-//	int	 GetBurstSize( void ) { return 2; }
 
 	ADD_PARAMETER_PLAYER_ONLY(NeedsPump, "needspump", bool, GetScriptBool,, true);
 	ADD_PARAMETER_PLAYER_ONLY(PumpDelay, "pump_delay", float, GetScriptFloat,, true);
@@ -448,13 +419,6 @@ void CWeaponShotgun::PostFirePrimaryShot( void )
 
 	BaseClass::PostFirePrimaryShot();
 	m_bAltFiring = false;
-
-	//Disorient the player
-	QAngle viewPunch = QAngle( -5, random->RandomFloat( -0.6, 0.6 ), 0 );
-	pPlayer->ViewPunch( viewPunch );
-
-	if ( hl2r_new_screenshake_effects.GetBool() )
-		UTIL_ScreenShake( pPlayer->GetAbsOrigin(), 3.0f * viewPunch.Length(), 150.0, 0.25, 128, SHAKE_START );
 }
 //-----------------------------------------------------------------------------
 // Purpose: 
@@ -498,13 +462,6 @@ void CWeaponShotgun::PostFireSecondaryShot( void )
 
 	BaseClass::PostFireSecondaryShot();
 	m_bAltFiring = true;
-
-	//Disorient the player
-	QAngle viewPunch = QAngle( -4, random->RandomFloat( -2, 2 ), 0 );
-	pPlayer->ViewPunch( viewPunch );
-
-	if ( hl2r_new_screenshake_effects.GetBool() )
-		UTIL_ScreenShake( pPlayer->GetAbsOrigin(), 3.0f * viewPunch.Length(), 150.0, 0.25, 128, SHAKE_START );
 
 	pPlayer->SetMuzzleFlashTime( gpGlobals->curtime + 1.0 );
 	CSoundEnt::InsertSound( SOUND_COMBAT, GetAbsOrigin(), SOUNDENT_VOLUME_SHOTGUN, 0.2 );
@@ -581,6 +538,7 @@ void CWeaponShotgun::ItemPostFrame( void )
 		return;
 	}
 
+	UpdateShotPenalties();
 	if ( GetPrimaryFireIntervalSemiAuto() > 0.0f && !m_bInAttack && !m_bInReload && ( m_flSoonestPrimaryAttack < gpGlobals->curtime )  )
 	{
 		//Allow a refire as fast as the player can click
@@ -593,6 +551,16 @@ void CWeaponShotgun::ItemPostFrame( void )
 		//Allow a refire as fast as the player can click
 		if ( (pOwner->m_nButtons & IN_ATTACK2) == false )
 			m_flNextSecondaryAttack = gpGlobals->curtime - 0.1f;
+	}
+
+	if ( !m_bInAttack && ( pOwner->m_nButtons & IN_ATTACK ) == false )
+	{
+		m_nShotsFired1 = 0;
+	}
+
+	if ( !m_bInAttack && ( pOwner->m_nButtons & IN_ATTACK2 ) == false )
+	{
+		m_nShotsFired2 = 0;
 	}
 	
 	// Shotgun uses same timing and ammo for secondary attack

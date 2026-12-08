@@ -116,7 +116,9 @@ CWeaponAR2::CWeaponAR2( )
 	m_fMinRange1	= 0;
 	m_fMaxRange1	= 1500;
 
-	m_nShotsFired	= 0;
+	m_nShotsFired1	= 0;
+	m_nShotsFired2	= 0;
+
 	m_nVentPose		= -1;
 
 	m_bAltFiresUnderwater = false;
@@ -129,27 +131,6 @@ void CWeaponAR2::Precache( void )
 	UTIL_PrecacheOther( "prop_combine_ball" );
 	UTIL_PrecacheOther( "env_entity_dissolver" );
 }
-//-----------------------------------------------------------------------------
-// Purpose:
-//-----------------------------------------------------------------------------
-/*float CWeaponAR2::GetFireRate( void ) 
-{ 
-	return 0.09f; 
-}*/
-//-----------------------------------------------------------------------------
-// Purpose:
-//-----------------------------------------------------------------------------
-/*
-const Vector& CWeaponAR2::GetBulletSpread( void )
-{
-	static Vector cone;
-	cone = VECTOR_CONE_3DEGREES;
-
-	if ( sk_weapon_ar2_burst_fire.GetBool() )
-		cone = VECTOR_CONE_1DEGREES;
-
-	return cone;
-}*/
 //-----------------------------------------------------------------------------
 // Purpose: Handle grenade detonate in-air (even when no ammo is left)
 //-----------------------------------------------------------------------------
@@ -183,7 +164,7 @@ void CWeaponAR2::ItemPostFrame( void )
 				m_nVentPose = pVM->LookupPoseParameter( "VentPoses" );
 			}
 			
-			float flVentPose = RemapValClamped( m_nShotsFired, 0, 5, 0.0f, 1.0f );
+			float flVentPose = RemapValClamped( m_nShotsFired1, 0, 5, 0.0f, 1.0f );
 			pVM->SetPoseParameter( m_nVentPose, flVentPose );
 		}
 	}
@@ -197,36 +178,17 @@ void CWeaponAR2::ItemPostFrame( void )
 //-----------------------------------------------------------------------------
 Activity CWeaponAR2::GetPrimaryAttackActivity( void )
 {
-	if ( m_nShotsFired < 2 )
+	if ( m_nShotsFired1 < 2 )
 		return ACT_VM_PRIMARYATTACK;
 
-	if ( m_nShotsFired < 8 )
+	if ( m_nShotsFired1 < 8 )
 		return ACT_VM_RECOIL1;
 	
-	if ( m_nShotsFired < 8 )
+	if ( m_nShotsFired1 < 8 )
 		return ACT_VM_RECOIL2;
 
 	return ACT_VM_RECOIL3;
 }
-
-//-----------------------------------------------------------------------------
-// Purpose: 
-// Input  : &tr - 
-//			nDamageType - 
-//-----------------------------------------------------------------------------
-/*
-void CWeaponAR2::DoImpactEffect( trace_t &tr, int nDamageType )
-{
-	CEffectData data;
-
-	data.m_vOrigin = tr.endpos + ( tr.plane.normal * 1.0f );
-	data.m_vNormal = tr.plane.normal;
-
-	DispatchEffect( "AR2Impact", data );
-
-	BaseClass::DoImpactEffect( tr, nDamageType );
-}
-*/
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
@@ -309,20 +271,15 @@ void CWeaponAR2::FireSecondaryShot( void )
 	color32 white = {255, 255, 255, 64};
 	UTIL_ScreenFade( pOwner, white, 0.1, 0, FFADE_IN  );
 	
-	//Disorient the player
-	QAngle angles = pOwner->GetLocalAngles();
-
-	angles.x += random->RandomInt( -4, 4 );
-	angles.y += random->RandomInt( -4, 4 );
-	angles.z = 0;
-
-	pOwner->SnapEyeAngles( angles );
-	
-	pOwner->ViewPunch( QAngle( random->RandomInt( -8, -12 ), random->RandomInt( 1, 2 ), 0 ) );
 
 	// Decrease ammo
 	if ( !GetSecondaryAmmoDrainPerAttack() )
 		DrainSecondaryAmmoShot();
+
+	PostFireSecondaryShot();
+
+	//Disorient the player
+	AddSecondaryViewKick();
 }
 
 //-----------------------------------------------------------------------------
@@ -414,28 +371,6 @@ void CWeaponAR2::FireSecondaryNpcAttack( CBaseCombatCharacter *pOperator, bool b
 		sk_weapon_ar2_alt_fire_mass.GetFloat(),
 		flDuration,
 		pNPC );
-}
-
-//-----------------------------------------------------------------------------
-// Purpose: 
-//-----------------------------------------------------------------------------
-void CWeaponAR2::AddViewKick( void )
-{
-	#define	MAX_VERTICAL_KICK	2.0f	//Degrees
-	#define	SLIDE_LIMIT			10.0f	//Seconds
-	
-	//Get the view kick
-	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
-
-	if (!pPlayer)
-		return;
-	
-	DoMachineGunKick( pPlayer, MAX_VERTICAL_KICK, m_fFireDuration + 1.0f, SLIDE_LIMIT );
-
-	float flShakeScale = RemapValClamped( m_fFireDuration, 0.0f, 15.0f, 4.0f, 10.0f );
-
-	if ( hl2r_new_screenshake_effects.GetBool() )
-		UTIL_ScreenShake( pPlayer->GetAbsOrigin(), flShakeScale, 150.0, 0.25, 128, SHAKE_START );
 }
 
 //-----------------------------------------------------------------------------

@@ -12974,7 +12974,7 @@ bool CAI_BaseNPC::IsLOSLinkUsable( const Vector &vecStart, const Vector &vecEnd,
 	trace_t	tr2;
 	AI_TraceLOS(vecStart /*+ GetViewOffset()*/, vecThreatEyePos, NULL, &tr2);
 
-	// Filter out links where the end is visible and heads directly towards our target
+	// Filter out links where the end is visible and heads directly away from our target
 	float flDot = DotProduct( -vecStartToEndDir, vecStartToEnemyDir );
 	if ( flDot < -0.8 && tr.fraction == 1.0f && tr2.fraction == 1.0f )
 	{

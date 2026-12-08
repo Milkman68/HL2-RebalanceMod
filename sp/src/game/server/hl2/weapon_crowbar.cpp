@@ -82,28 +82,6 @@ float CWeaponCrowbar::GetRange( void )
 {	
 	return	sk_crowbar_refire.GetFloat();
 }*/
-//-----------------------------------------------------------------------------
-// Purpose: Add in a view kick for this weapon
-//-----------------------------------------------------------------------------
-void CWeaponCrowbar::AddViewKick( void )
-{
-	CBasePlayer *pPlayer  = ToBasePlayer( GetOwner() );
-	
-	if ( pPlayer == NULL )
-		return;
-
-	QAngle punchAng;
-
-	punchAng.x = random->RandomFloat( 1.0f, 2.0f );
-	punchAng.y = random->RandomFloat( -2.0f, -1.0f );
-	punchAng.z = 0.0f;
-	
-	pPlayer->ViewPunch( punchAng ); 
-
-	if ( hl2r_new_screenshake_effects.GetBool() )
-		UTIL_ScreenShake( pPlayer->GetAbsOrigin(), 3, 150.0, 0.25, 128, SHAKE_START );
-}
-
 
 //-----------------------------------------------------------------------------
 // Attempt to lead the target (needed because citizens can't hit manhacks with the crowbar!)

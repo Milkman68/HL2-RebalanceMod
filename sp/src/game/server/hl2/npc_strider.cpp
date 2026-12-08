@@ -1597,7 +1597,7 @@ void CNPC_Strider::StartTask( const Task_t *pTask )
 			ResetIdealActivity( stompAct );
 		}
 		break;
-
+		/*
 	case TASK_RANGE_ATTACK1:
 		CBaseCombatWeapon *pWeapon;
 		pWeapon = GetActiveWeapon();
@@ -1613,7 +1613,7 @@ void CNPC_Strider::StartTask( const Task_t *pTask )
 
 		TaskComplete();
 		break;
-
+		*/
 	case TASK_STRIDER_BREAKDOWN:
 		SetIdealActivity( (Activity)ACT_STRIDER_SLEEP );
 		break;

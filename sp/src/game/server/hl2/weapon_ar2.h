@@ -33,27 +33,11 @@ public:
 	void	PostSecondaryAttack( void );
 	void	FireSecondaryShot( void );
 
-//	const char *GetTracerType( void ) { return "AR2Tracer"; }
-	void		GetWeaponCrosshairScale( float &flScale ) { flScale = 5.0; }
-
-	void	AddViewKick( void );
-
 	int		GetNpcAttackAnimEvent( void )				{ return EVENT_WEAPON_AR2; }
 	int		GetSecondaryNpcAttackAnimEvent( void )	{ return EVENT_WEAPON_AR2_ALTFIRE; }
 	void	FireSecondaryNpcAttack( CBaseCombatCharacter *pOperator, bool bUseWeaponAngles );
 
-//	float 	GetBurstCycleRate( void ){ return 0.1; }
-//	int		GetBurstSize( void ){ return 3.0; }
-//	float	GetFireRate( void );
 	float	GetFireDurationDecayMult ( void ) { return 100; }
-	
-	// NPC
-#ifndef USE_NEW_PROFICIENCY_SYSTEM
-	int		GetMinBurst( void ) { return 3; }
-	int		GetMaxBurst( void ) { return 3; }
-	float	GetMinRestTime( void ) { return 0.4f; }
-	float	GetMaxRestTime( void ) { return 0.7f; }
-#endif
 
 	bool	CanHolster( void );
 	bool	Reload( void );
@@ -65,10 +49,6 @@ public:
 	ADD_PARAMETER_SECONDARY_ONLY(	ChargeTime,			"charge_time",		float, GetScriptFloat,, true);
 	ADD_PARAMETER_SECONDARY_ONLY(	Timer,				"timer",			float, GetScriptFloat,, true);
 	ADD_PARAMETER_SECONDARY_ONLY(	ProjectileSpeed,	"projectile_speed",	float, GetScriptFloat,, true);
-	
-//	void	DoImpactEffect( trace_t &tr, int nDamageType );
-
-	//virtual const Vector& GetBulletSpread( void );
 
 #ifndef USE_NEW_PROFICIENCY_SYSTEM
 	const WeaponProficiencyInfo_t *GetProficiencyValues();

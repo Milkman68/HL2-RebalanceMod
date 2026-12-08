@@ -74,6 +74,7 @@ enum eWeaponValueList
 {
 	TYPE_PRIMARY = 0,
 	TYPE_SECONDARY,
+	TYPE_SHARED,
 	TYPE_NPC,
 	TYPE_NPC_SECONDARY
 };
@@ -81,6 +82,7 @@ static const char *WeaponValueListNames[]
 {
 	"TYPE_PRIMARY",
 	"TYPE_SECONDARY",
+	"TYPE_SHARED",
 	"TYPE_NPC",
 	"TYPE_NPC_SECONDARY"
 };
@@ -123,6 +125,7 @@ public:
 	// A CUtlVector containing WeaponValueTable_t's 
 	WeaponParameterList_t *PrimaryWeaponValuesList;
 	WeaponParameterList_t *SecondaryWeaponValuesList;
+	WeaponParameterList_t *SharedWeaponValuesList;
 	WeaponParameterList_t *NpcWeaponValuesList;
 	WeaponParameterList_t *SecondaryNpcWeaponValuesList;
 
@@ -135,6 +138,9 @@ public:
 
 		case TYPE_SECONDARY:
 			return SecondaryWeaponValuesList;
+
+		case TYPE_SHARED:
+			return SharedWeaponValuesList;
 
 		case TYPE_NPC:
 			return NpcWeaponValuesList;

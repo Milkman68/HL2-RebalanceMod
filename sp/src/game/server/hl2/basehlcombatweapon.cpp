@@ -25,7 +25,7 @@ END_SEND_TABLE()
 //=========================================================
 BEGIN_DATADESC( CHLMachineGun )
 
-	DEFINE_FIELD( m_nShotsFired,	FIELD_INTEGER ),
+//	DEFINE_FIELD( m_nShotsFired,	FIELD_INTEGER ),
 	DEFINE_FIELD( m_flNextSoundTime, FIELD_TIME ),
 
 END_DATADESC()
@@ -46,7 +46,7 @@ void CHLMachineGun::PostFirePrimaryShot( void )
 	BaseClass::PostFirePrimaryShot();
 
 	// Number of consecutive CHLMachineGun shots fired
-	m_nShotsFired++;
+//	m_nShotsFired++;
 
 	// Register a muzzleflash for the AI
 	pPlayer->SetMuzzleFlashTime( gpGlobals->curtime + 0.5 );
@@ -178,6 +178,7 @@ int CHLMachineGun::WeaponRangeAttack1Condition( float flDot, float flDist )
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
+/*
 void CHLMachineGun::DoMachineGunKick( CBasePlayer *pPlayer, float maxVerticleKickAngle, float fireDurationTime, float slideLimitTime )
 {
 	#define	KICK_MIN_X			0.8f	//Degrees
@@ -197,7 +198,7 @@ void CHLMachineGun::DoMachineGunKick( CBasePlayer *pPlayer, float maxVerticleKic
 	vecScratch.x = -( KICK_MIN_X + ( maxVerticleKickAngle * kickPerc ) );
 	vecScratch.y = -( KICK_MIN_Y + ( maxVerticleKickAngle * kickPerc ) ) / 3;
 	vecScratch.y = random->RandomFloat( -vecScratch.y, vecScratch.y );
-	vecScratch.z =/* KICK_MIN_Z + ( maxVerticleKickAngle * kickPerc ) / 8*/ 0;
+	vecScratch.z =*//* KICK_MIN_Z + ( maxVerticleKickAngle * kickPerc ) / 8*/ /*0;
 
 	//Wibble left and right
 	if ( random->RandomInt( -1, 1 ) >= 0 )
@@ -213,8 +214,8 @@ void CHLMachineGun::DoMachineGunKick( CBasePlayer *pPlayer, float maxVerticleKic
 	//Add it to the view punch
 	// NOTE: 0.5 is just tuned to match the old effect before the punch became simulated
 	pPlayer->ViewPunch( vecScratch * 0.5 );
-}
-
+}*/
+/*
 //-----------------------------------------------------------------------------
 // Purpose: Reset our shots fired
 //-----------------------------------------------------------------------------
@@ -224,7 +225,7 @@ bool CHLMachineGun::Deploy( void )
 
 	return BaseClass::Deploy();
 }
-
+*/
 
 
 //-----------------------------------------------------------------------------
@@ -265,22 +266,23 @@ int CHLMachineGun::WeaponSoundRealtime( WeaponSound_t shoot_type )
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
+/*
 void CHLMachineGun::ItemPostFrame( void )
 {
 	CBasePlayer *pOwner = ToBasePlayer( GetOwner() );
 	
 	if ( pOwner == NULL )
 		return;
-
+	
 	// Debounce the recoiling counter
  	if ( ( pOwner->m_nButtons & IN_ATTACK ) == false )
 	{
 		m_nShotsFired = 0;
 	} 
-
+	
 	BaseClass::ItemPostFrame();
 }
-
+*/
 IMPLEMENT_SERVERCLASS_ST( CHLSelectFireMachineGun, DT_HLSelectFireMachineGun )
 END_SEND_TABLE()
 

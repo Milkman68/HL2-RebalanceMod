@@ -15,7 +15,7 @@ If you need to discuss something with me about HL2R my Discord ID is: milkman67
 
 ## On AI
 I want to to put it on record that HL2R is not and will continue not to be coded with any AI assistance / vibecoding whatsoever.
-I do admit however to using AI in one instance back in 2024 for this function [here](https://github.com/Milkman68/HL2-RebalanceMod/blob/main/sp/src/game/shared/hl2r/hl2r_campaign_manager.cpp#L731). I explained why I did this in the comment above, but its really not something I'm planning on doing in the future.
+I do admit however to using AI in one instance back in 2025 for this function [here](https://github.com/Milkman68/HL2-RebalanceMod/blob/main/sp/src/game/shared/hl2r/hl2r_campaign_manager.cpp#L731). I explained why I did this in the comment above, but its really not something I'm planning on doing in the future.
 
 The reason I'm adding this is cause I've seen firsthand many modding communities turn to AI these past few months. Imo its really a disservice to programming in general. The modding scene for all sorts of games, (even Sourcemods) are being drowned in a sea of AI slop. Half-Life 2 Rebalanced is, and will always continue to be human made.
 

@@ -426,7 +426,6 @@ void Strider_DrawLine( const Vector &start, const Vector &end, float width, IMat
 {
 	FX_DrawLineFade( start, end, width, pMaterial, color, 8.0f );
 }
-
 int	C_StriderFX::DrawModel( int )
 {
 	static color32 white = {255,255,255,255};
@@ -484,6 +483,11 @@ int	C_StriderFX::DrawModel( int )
 	float gunFractionVisible = PixelVisibility_FractionVisible( gunParams, &m_queryHandleGun );
 	bool gunVisible = gunFractionVisible > 0.0f ? true : false;
 
+	float bright1 = 0.0f; 
+	float bright2 = 0.0f;
+	float width1 = 0.0f; 
+	float width2 = 0.0f;
+
 	// draw the narrow beam
 	if ( hasParam[STRIDERFX_NARROW_BEAM_COLOR] && hasParam[STRIDERFX_NARROW_BEAM_SIZE] )
 	{
@@ -492,6 +496,9 @@ int	C_StriderFX::DrawModel( int )
 		color32 color;
 		float bright = params[STRIDERFX_NARROW_BEAM_COLOR].x;
 		ScaleColor( color, white, bright );
+
+		bright1 = bright;
+		width1 = width;
 
 		Strider_DrawLine( m_beamEndPosition, m_targetPosition, width, pMat, color );
 	}
@@ -511,7 +518,31 @@ int	C_StriderFX::DrawModel( int )
 			wideBeamEnd = m_beamEndPosition * amt + m_targetPosition * (1-amt);
 		}
 
+		bright2 = bright;
+		width2 = width;
+
 		Strider_DrawLine( wideBeamEnd, m_targetPosition, width, pMat, color );
+	}
+
+
+	extern ConVar hl2r_dynamic_light_level;
+	if ( hl2r_dynamic_light_level.GetInt() != 0 ) // VFX + Entities
+	{
+		float flRatio = MIN(MAX(bright1, bright2), width1);
+
+		Vector vecDir = (m_worldPosition - m_targetPosition).Normalized();
+		Vector VecLightPos = m_targetPosition + Vector(0, 0, 16) + (vecDir * 16);
+
+		dlight_t *dl = effects->CL_AllocDlight( m_entityIndex );
+		dl->origin = VecLightPos;
+		dl->color.r = 20;
+		dl->color.g = 70;
+		dl->color.b = 255;
+		dl->color.exponent = 3;
+		dl->radius = 640 * flRatio;
+		dl->decay = dl->radius / 0.1;
+		dl->die = gpGlobals->curtime + 0.1;
+	//	debugoverlay->AddBoxOverlay(VecLightPos, Vector(-5,-5,-5) * lightradius * 0.00390625f, Vector(5,5,5) * lightradius * 0.00390625f, vec3_angle, 255, 0, 0, 255, 0.05f);
 	}
 
 // after glow sprite
@@ -599,14 +630,14 @@ int	C_StriderFX::DrawModel( int )
 		pRenderContext->Bind( pMat, (IClientRenderable*)this );
 		Strider_DrawSprite( m_worldPosition, size, color );
 
-		dlight_t *dl = effects->CL_AllocDlight( m_entityIndex );
+	/*	dlight_t *dl = effects->CL_AllocDlight( m_entityIndex );
 		dl->origin = m_worldPosition;
 		dl->color.r = 40;
 		dl->color.g = 60;
 		dl->color.b = 255;
 		dl->color.exponent = 5;
 		dl->radius = bright * 128;
-		dl->die = gpGlobals->curtime + 0.001;
+		dl->die = gpGlobals->curtime + 0.001;*/
 	}
 
 	if ( m_t >= STRIDERFX_END_ALL_TIME && !hasAny )

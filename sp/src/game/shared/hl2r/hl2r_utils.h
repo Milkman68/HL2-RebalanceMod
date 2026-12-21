@@ -28,5 +28,7 @@ bool	MoveFilesInDirectory( const char *pDir,
 const char	*GetSteamAppsDir(void);
 #endif
 char*		ReadFileIntoBuffer( const char *pFilePath, int &len );
+float		atof_advanced( const char *pStr, bool leftdominant = true );
+bool		ParseSplitString( const char *pStr, char *pLeft, char *pRight);
 
 #endif

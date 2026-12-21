@@ -19,7 +19,6 @@
 #include "debugoverlay_shared.h"
 #include "coordsize.h"
 #include "vphysics/performance.h"
-#include "ammodef.h"
 
 #ifdef CLIENT_DLL
 	#include "c_te_effect_dispatch.h"
@@ -1595,6 +1594,7 @@ public:
 typedef CTraceFilterSimpleList CBulletsTraceFilter;
 #endif
 
+static int iHackSeed;
 void CBaseEntity::FireBullets( const FireBulletsInfo_t &info )
 {
 	static int	tracerCount;
@@ -1681,7 +1681,11 @@ void CBaseEntity::FireBullets( const FireBulletsInfo_t &info )
 	int iSeed = 0;
 	if ( IsPlayer() )
 	{
-		iSeed = CBaseEntity::GetPredictionRandomSeed() & 255;
+	//	iSeed = CBaseEntity::GetPredictionRandomSeed() & 255;
+	// 
+		// Dropping this whole prediction system as it breaks when using burst-fire weapons for some reason.
+		// This isn't a multiplayer mod so i'm pretty sure its fine.
+		iSeed = random->RandomInt(0, 255);	
 	}
 
 #if defined( HL2MP ) && defined( GAME_DLL )
@@ -1716,8 +1720,20 @@ void CBaseEntity::FireBullets( const FireBulletsInfo_t &info )
 		else
 		{
 
-			// Don't run the biasing code for the player at the moment.
-			vecDir = Manipulator.ApplySpread( info.m_vecSpread );
+			CBasePlayer *pPlayer = static_cast< CBasePlayer * >( this );
+			if ( pPlayer && pPlayer->GetActiveWeapon() )
+			{
+				CBaseCombatWeapon *pWeapon = pPlayer->GetActiveWeapon();
+				float bias = info.m_bPrimaryAttack ? pWeapon->GetPrimarySpreadBias() : pWeapon->GetSecondarySpreadBias();
+
+				// Do!(n't) run the biasing code for the player at the moment.
+				vecDir = Manipulator.ApplySpread( info.m_vecSpread, bias );
+			}
+			else
+			{
+				// Don't run the biasing code for the player at the moment.
+				vecDir = Manipulator.ApplySpread( info.m_vecSpread );
+			}
 		}
 
 		vecEnd = info.m_vecSrc + vecDir * info.m_flDistance;

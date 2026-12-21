@@ -275,7 +275,7 @@ void CBaseGrenade::PreDetonate( void )
 	SetNextThink( gpGlobals->curtime + 1.5 );
 }
 
-
+extern ConVar hl2r_new_screenshake_effects;
 void CBaseGrenade::Detonate( void )
 {
 	trace_t		tr;
@@ -299,6 +299,9 @@ void CBaseGrenade::Detonate( void )
 	if ( GetShakeAmplitude() )
 	{
 		UTIL_ScreenShake( GetAbsOrigin(), GetShakeAmplitude(), 150.0, 1.0, GetShakeRadius(), SHAKE_START );
+
+		if ( hl2r_new_screenshake_effects.GetBool() )
+			UTIL_ScreenShake( GetAbsOrigin(), 5.0, 15.0, 0.5, 5000, SHAKE_START );
 	}
 }
 

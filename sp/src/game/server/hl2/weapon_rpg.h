@@ -84,6 +84,7 @@ protected:
 	float					m_flAugerTime;		// Amount of time to auger before blowing up anyway
 	float					m_flMarkDeadTime;
 	float					m_flDamage;
+	float					m_flLifeTime;
 
 	struct CustomDetonator_t
 	{

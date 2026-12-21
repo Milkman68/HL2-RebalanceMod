@@ -34,10 +34,17 @@ STUB_WEAPON_CLASS( weapon_smg1, WeaponSMG1, C_HLSelectFireMachineGun );
 STUB_WEAPON_CLASS( weapon_357, Weapon357, C_BaseHLCombatWeapon );
 STUB_WEAPON_CLASS( weapon_slam, Weapon_SLAM, C_BaseHLCombatWeapon );
 STUB_WEAPON_CLASS( weapon_crowbar, WeaponCrowbar, C_BaseHLBludgeonWeapon );
+
+STUB_WEAPON_CLASS( weapon_mpistol, WeaponMachinePistol, C_HLSelectFireMachineGun );
+STUB_WEAPON_CLASS( weapon_deagle, WeaponDeagle, C_HLSelectFireMachineGun );
+STUB_WEAPON_CLASS( weapon_mp5k, WeaponMP5K, C_HLSelectFireMachineGun );
+STUB_WEAPON_CLASS( weapon_oicw, WeaponOICW, C_HLSelectFireMachineGun );
 STUB_WEAPON_CLASS( weapon_hmg, WeaponHMG, C_HLSelectFireMachineGun );
-STUB_WEAPON_CLASS( weapon_cshotgun, WeaponCShotgun, C_BaseHLCombatWeapon );
-STUB_WEAPON_CLASS( weapon_ar1, WeaponAR1, C_BaseHLCombatWeapon );
-STUB_WEAPON_CLASS( weapon_oicw, WeaponOICW, C_BaseHLCombatWeapon );
+STUB_WEAPON_CLASS( weapon_ar1, WeaponAR1, C_HLSelectFireMachineGun );
+STUB_WEAPON_CLASS( weapon_ar3, WeaponAR3, C_HLSelectFireMachineGun );
+STUB_WEAPON_CLASS( weapon_combine_shotgun, WeaponCShotgun, C_HLSelectFireMachineGun );
+STUB_WEAPON_CLASS( weapon_pulsecannon, WeaponPulseCannon, C_HLSelectFireMachineGun );
+STUB_WEAPON_CLASS( weapon_combine_sniper, WeaponCSniper, C_HLSelectFireMachineGun );
 #ifdef HL2_EPISODIC
 STUB_WEAPON_CLASS( weapon_hopwire, WeaponHopwire, C_BaseHLCombatWeapon );
 //STUB_WEAPON_CLASS( weapon_proto1, WeaponProto1, C_BaseHLCombatWeapon );

@@ -684,10 +684,10 @@ bool CNPC_MetroPolice::CreateComponents()
 void CNPC_MetroPolice::Spawn( void )
 {
 	m_iTier = 0;
-	if ( CanBecomeElite() )
-	{
-		m_iManhacks = 1;
-	}
+	//if ( CanBecomeElite() )
+	//{
+	//	m_iManhacks = 1;
+	//}
 
 	Precache();
 	
@@ -4486,12 +4486,6 @@ int CNPC_MetroPolice::SelectFailSchedule( int failedSchedule, int failedTask, AI
 	break;
 		
 	}
-	
-	
-	if( failedSchedule == SCHED_METROPOLICE_HIDE_AND_RELOAD )
-	{
-		return SCHED_METROPOLICE_HIDE_AND_RELOAD;
-	}
 
 	return BaseClass::SelectFailSchedule( failedSchedule, failedTask, taskFailCode );
 }
@@ -5418,24 +5412,16 @@ void CNPC_MetroPolice::BuildScheduleTestBits( void )
 		m_flTimeSawEnemyAgain = NULL;
 	}
 
-	float flSuppressTime = 1.0f;
-	if ( GetEnemy() )
-	{
-		// While the enemy is not visible, continue shooting for a set duration based on how far away they are.
-		float flEnemyDist = (GetAbsOrigin() - GetEnemy()->GetAbsOrigin()).Length();
-		flSuppressTime *= RemapValClamped(flEnemyDist, 256, 1024, SUPPRESS_CURVE_MIN_DISTMULT, SUPPRESS_CURVE_MAX_DISTMULT);
-
-		// Supress for less time the smaller our clipsize is.
-		float flClipSize = GetActiveWeapon()->GetMaxClip1();
-		flSuppressTime *= RemapValClamped(flClipSize, 5.0f, 30.0f, SUPPRESS_CURVE_MIN_CLIPMULT, SUPPRESS_CURVE_MAX_CLIPMULT);
-	}
-	
 	if( IsCurSchedule( SCHED_METROPOLICE_ESTABLISH_LINE_OF_FIRE, false ) 
 	|| IsCurSchedule( SCHED_METROPOLICE_FLANK_ENEMY, false ) )
 	{
-		if( HasCondition(COND_CAN_RANGE_ATTACK1) && m_flTimeSawEnemyAgain != NULL )
+		if( HasCondition(COND_CAN_RANGE_ATTACK1) && m_flTimeSawEnemyAgain != -1 )
 		{
-			if( (gpGlobals->curtime - m_flTimeSawEnemyAgain) >= flSuppressTime )
+			float flTimeToEngage = 0.25f;
+			float flEnemyDist = (GetAbsOrigin() - GetEnemy()->GetAbsOrigin()).Length();
+			flTimeToEngage *= RemapValClamped(flEnemyDist, 256, 1024, SUPPRESS_CURVE_MIN_DISTMULT, SUPPRESS_CURVE_MAX_DISTMULT);
+
+			if( (gpGlobals->curtime - m_flTimeSawEnemyAgain) >= flTimeToEngage )
 				SetCustomInterruptCondition( COND_CAN_RANGE_ATTACK1 );
 		}
 	}

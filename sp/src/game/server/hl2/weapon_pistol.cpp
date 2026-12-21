@@ -96,7 +96,7 @@ IMPLEMENT_ACTTABLE( CWeaponPistol );
 CWeaponPistol::CWeaponPistol( void )
 {
 	m_fMinRange1		= 0;
-	m_fMaxRange1		= 1000;
+	m_fMaxRange1		= 1500;
 
 	m_bFiresUnderwater	= true;
 	m_bAltFiresUnderwater = true;

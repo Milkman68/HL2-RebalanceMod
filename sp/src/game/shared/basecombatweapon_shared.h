@@ -310,6 +310,13 @@ public:
 	virtual void			FirePrimaryShot( void );
 	virtual void			PostFirePrimaryShot( void );
 
+	// Firing times
+	virtual float			GetPrimaryFireDelays( void );
+
+	// Primary misc
+	virtual void			DrainPrimaryAmmoShot( void );
+	virtual WeaponSound_t	GetPrimaryWeaponSound( void ) { return SINGLE; }
+
 
 	// Secondary attacks:
 	virtual void			PreSecondaryAttack( void );
@@ -320,6 +327,24 @@ public:
 	virtual bool			SecondaryShotConditions( void );
 	virtual void			FireSecondaryShot( void );
 	virtual void			PostFireSecondaryShot( void );
+
+	// Firing times
+	virtual float			GetSecondaryFireDelays( void );
+
+	// Secondary misc
+	virtual void			DrainSecondaryAmmoShot( void );
+	virtual bool			SecondaryUsesPrimaryAmmo( void ) { return false; };
+	virtual WeaponSound_t	GetSecondaryWeaponSound( void ) { return WPN_DOUBLE; }
+
+	// Viewpunch
+	virtual float			GetViewPunchProgression( void );
+	virtual void			AddPrimaryViewKick( void );	// Add in the view kick for the weapon
+	virtual void			AddSecondaryViewKick( void );	// Add in the view kick for the weapon
+
+	// Shot Penalties
+	virtual void			UpdateShotPenalties( void );
+	virtual void			AddShotPenalties( bool bSecondary );
+	virtual void			ResetShotPenalties( void );
 
 
 	// Firing animations
@@ -392,8 +417,7 @@ public:
 		
 #define ADD_PARAMETER_SHARED_ONLY( name, valuename, returntype, returnfunc, accessor, printdebug)														\
 	virtual returntype			Get ##name##( int index = 0 )		{ return (returntype)(GetWpnData().returnfunc(TYPE_SHARED, valuename, index, printdebug)accessor); }
-
-	
+		
 	ADD_PARAMETER_PLAYER_ONLY(FireCount,						"firecount",							int,		GetScriptInt,,			true)
 	ADD_PARAMETER_PLAYER_ONLY(FireInterval,						"fireinterval",							float,		GetScriptFloat,,		true)
 	ADD_PARAMETER_PLAYER_ONLY(FireIntervalSemiAuto,				"fireinterval_semiauto",				float,		GetScriptFloat,,		false)
@@ -419,17 +443,6 @@ public:
 	ADD_PARAMETER_PLAYER_ONLY(ViewShakeScale,					"viewshake_scale",						float,		GetScriptFloat,,		false)
 
 
-	virtual float			GetPrimaryAttackTime( void );
-	virtual float			GetSecondaryAttackTime( void );
-
-	virtual void			DrainPrimaryAmmoShot( void );
-	virtual void			DrainSecondaryAmmoShot( void );
-
-	virtual bool			SecondaryUsesPrimaryAmmo( void ) { return false; };
-
-	virtual WeaponSound_t	GetPrimaryWeaponSound( void ) { return SINGLE; }
-	virtual WeaponSound_t	GetSecondaryWeaponSound( void ) { return WPN_DOUBLE; }
-
 	// Autoaim
 	virtual float			GetMaxAutoAimDeflection() { return 0.99f; }
 	virtual float			WeaponAutoAimScale() { return 1.0f; } // allows a weapon to influence the perceived size of the target's autoaim radius.
@@ -444,14 +457,6 @@ public:
 	virtual void			SetActivity( Activity act, float duration );
 	inline void				SetActivity( Activity eActivity ) { m_Activity = eActivity; }
 	inline Activity			GetActivity( void ) { return m_Activity; }
-
-	virtual float			GetViewPunchProgression( void );
-	virtual void			AddPrimaryViewKick( void );	// Add in the view kick for the weapon
-	virtual void			AddSecondaryViewKick( void );	// Add in the view kick for the weapon
-
-	virtual void			UpdateShotPenalties( void );
-	virtual void			AddShotPenalties( bool bSecondary );
-	virtual void			ResetShotPenalties( void );
 
 	virtual char			*GetDeathNoticeName( void );	// Get the string to print death notices with
 
@@ -703,14 +708,6 @@ public:
 	CNetworkVar( float, m_flNextPrimaryAttack );						// soonest time ItemPostFrame will call PrimaryAttack
 	CNetworkVar( float, m_flNextSecondaryAttack );					// soonest time ItemPostFrame will call SecondaryAttack
 
-	CNetworkVar( float, m_flSoonestPrimaryAttack );				// Fastest time a primary attack can happen if we're not holding the fire button
-	CNetworkVar( float, m_flSoonestSecondaryAttack )			// Fastest time a secondary attack can happen if we're not holding the fire button )
-
-	float	m_flViewPunchPenalty;
-	float	m_flViewPunchPenaltyDecayTime;
-
-	int		m_nShotsFired1;
-	int		m_nShotsFired2;
 
 	CNetworkVar( float, m_flTimeWeaponIdle );							// soonest time ItemPostFrame will call WeaponIdle
 	// Weapon state
@@ -836,16 +833,6 @@ public:
 	virtual float			GetActivityAnimSpeed( Activity ideal );
 	void					MaintainIdealActivity( void );
 
-	#define MAX_PENALTY 100
-	enum eShotPenaltyLerpType // IMPORTANT NOTE: These values are meant to be paired with the ones in weapon_parameter.cpp!!!!
-	{
-		TYPE_NONE = 0,
-		TYPE_LINEAR,
-		TYPE_SMOOTH,
-		TYPE_ACCEL,
-		TYPE_DECCEL,
-	};
-
 private:
 	Activity				m_Activity;
 	int						m_nIdealSequence;
@@ -877,9 +864,15 @@ public:
 	CNetworkVar( int, m_iClip1 );				// number of shots left in the primary weapon clip, -1 it not used
 	CNetworkVar( int, m_iClip2 );				// number of shots left in the secondary weapon clip, -1 it not used
 
-	CNetworkVar( int, m_iFireCount1 );
-	CNetworkVar( int, m_iFireCount2 );
-	CNetworkVar( bool, m_bInAttack );
+	int						m_iFireCount1;
+	int						m_iFireCount2;
+	bool					m_bInAttack;
+	float					m_flSoonestPrimaryAttack;
+	float					m_flSoonestSecondaryAttack;
+	float					m_flViewPunchPenalty;
+	float					m_flViewPunchPenaltyDecayTime;
+	int						m_nShotsFired1;
+	int						m_nShotsFired2;
 
 	bool					m_bFiresUnderwater;		// true if this weapon can fire underwater
 	bool					m_bAltFiresUnderwater;		// true if this weapon can fire underwater

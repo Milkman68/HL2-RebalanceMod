@@ -16,7 +16,7 @@ static WeaponParameterInfo_t WpnParamInfo[] =
 	{ TYPE_INT,			1,		"ammo_drain" },
 	{ TYPE_BOOL,		1,		"ammo_drain_per_attack" },
 	{ TYPE_BOOL,		1,		"sound_per_attack" },
-	{ TYPE_VECTOR3,		2,		"spreadcone" },
+	{ TYPE_VECTOR3,		1,		"spreadcone" },
 
 	// Viewpunch Parameters
 	{ TYPE_VECTOR8,		1,		"viewpunch" },

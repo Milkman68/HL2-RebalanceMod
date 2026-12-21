@@ -11,7 +11,7 @@
 
 #define	LASER_BEAM_RANGE		512
 #define	LASER_BEAM_BRIGHTNESS	150
-#define	LASER_BEAM_WIDTH		1.0f
+#define	LASER_BEAM_WIDTH		3.0f
 
 //#define	LASER_DOT_SCALE		5.0f
 
@@ -163,8 +163,6 @@ void C_TurretFloor::UpdateLaserBeam( Vector start, Vector end, float r, float g,
 	m_pLaser->SetEndWidth(LASER_BEAM_WIDTH);
 	m_pLaser->SetScrollRate(0);
 	m_pLaser->SetFadeLength(0);
-//	m_pLaser->SetHaloTexture(m_iLaserDotSprite);
-//	m_pLaser->SetHaloScale(LASER_DOT_SCALE * (1.0f - fraction));
 	m_pLaser->SetHaloScale(0);
 	m_pLaser->SetCollisionGroup(COLLISION_GROUP_NONE);
 	m_pLaser->SetStartEntity(this);

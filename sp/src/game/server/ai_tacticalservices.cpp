@@ -348,6 +348,7 @@ int CAI_TacticalServices::FindCoverNode(const Vector &vNearPos, const Vector &vT
 	{
 		Vector pos = GetOuter()->GetAbsOrigin();
 		DevWarning( 2, "FindCover() - %s has no nearest node! (Check near %f %f %f)\n", GetEntClassname(), pos.x, pos.y, pos.z);
+		GetOuter()->m_bFailedTacticalPathToEnemy = true;
 		return NO_NODE;
 	}
 
@@ -383,6 +384,8 @@ int CAI_TacticalServices::FindCoverNode(const Vector &vNearPos, const Vector &vT
 	float flScore = 0;
 
 	bool bThreatReachable = GetOuter()->GetPathDistanceToPoint( GetAbsOrigin(), vThreatPos ) != NULL;
+	GetOuter()->m_bFailedTacticalPathToEnemy = bThreatReachable;
+
 	bool bWantCrouch = false;
 
 	// Search until the list is empty bookmark
@@ -542,6 +545,7 @@ int CAI_TacticalServices::FindLosNode( const Vector &vThreatPos, const Vector &v
 	{
 		Vector pos = GetOuter()->GetAbsOrigin();
 		DevWarning( 2, "FindCover() - %s has no nearest node! (Check near %f %f %f)\n", GetEntClassname(), pos.x, pos.y, pos.z);
+		GetOuter()->m_bFailedTacticalPathToEnemy = true;
 		return NO_NODE;
 	}
 
@@ -749,6 +753,8 @@ int CAI_TacticalServices::FindLosNode( const Vector &vThreatPos, const Vector &v
 	//	DevMsg("Score is: %f\n", flScore );
 	
 		bool bThreatReachable = GetOuter()->GetPathDistanceToPoint( GetAbsOrigin(), vThreatPos ) != NULL;
+		GetOuter()->m_bFailedTacticalPathToEnemy = bThreatReachable;
+
 		if ( !bThreatReachable || flScore > 0.25 || flDesiredDist <= 0.0f )
 			return iIdealNode;
 	}

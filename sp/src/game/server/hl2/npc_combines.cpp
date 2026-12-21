@@ -97,7 +97,7 @@ void CNPC_CombineS::Spawn( void )
 	Precache();
 	SetModel( STRING( GetModelName() ) );
 
-	HandleSpawnEquipment();
+//	HandleSpawnEquipment();
 
 	if( IsElite() )
 	{
@@ -121,13 +121,13 @@ void CNPC_CombineS::Spawn( void )
 
 		if ( FStrEq(STRING(m_spawnEquipment), "weapon_shotgun") || FStrEq(STRING(m_spawnEquipment), "weapon_357") )
 			m_nSkin = COMBINE_SKIN_SHOTGUNNER;
-
+		/*
 		if ( FStrEq(STRING(m_spawnEquipment), "weapon_rpg") || FStrEq(STRING(m_spawnEquipment), "weapon_hmg") )
 		{
 			SetHealth( sk_combine_heavy_health.GetFloat() );
 			SetMaxHealth( sk_combine_heavy_health.GetFloat() );
 			SetKickDamage( sk_combine_heavy_kick.GetFloat() );
-		}
+		}*/
 	}
 
 	CapabilitiesAdd( bits_CAP_ANIMATEDFACE );
@@ -170,12 +170,12 @@ void CNPC_CombineS::Precache()
 	{
 		m_fIsGuard = false;
 	}
-
+	/*
 	if ( FStrEq(STRING(m_spawnEquipment), "weapon_rpg") || FStrEq(STRING(m_spawnEquipment), "weapon_hmg") )
 	{
 		SetModelName( MAKE_STRING( "models/combine_heavy_soldier.mdl" ) );
 	}
-
+	*/
 	if( !GetModelName() )
 	{
 		SetModelName( MAKE_STRING( "models/combine_soldier.mdl" ) );

@@ -1117,9 +1117,11 @@ void CBounceBomb::ExplodeThink()
 	{
 		ExplosionCreate( GetAbsOrigin(), GetAbsAngles(), (pThrower) ? pThrower : this, sk_npc_hopper_explode_dmg.GetFloat(), BOUNCEBOMB_EXPLODE_RADIUS, true);
 	}
-
 	if ( hl2r_new_screenshake_effects.GetBool() )
+	{
 		UTIL_ScreenShake( GetAbsOrigin(), 20, 150.0, 0.5, 500, SHAKE_START );
+		UTIL_ScreenShake( GetAbsOrigin(), 5.0, 15.0, 0.5, 5000, SHAKE_START );
+	}
 
 	UTIL_Remove( this );
 }

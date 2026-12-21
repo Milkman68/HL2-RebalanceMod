@@ -40,7 +40,9 @@ public:
 	void	PostFirePrimaryShot( void );
 
 	float	WeaponAutoAimScale()	{ return 0.6f; }
+
 	int		CapabilitiesGet( void ) { return bits_CAP_WEAPON_RANGE_ATTACK1; }
+	int		GetNpcAttackAnimEvent( void ) { return EVENT_WEAPON_PISTOL_FIRE; }
 
 	DECLARE_SERVERCLASS();
 	DECLARE_DATADESC();

@@ -36,6 +36,7 @@
 #include "datacache/imdlcache.h"
 #include "util.h"
 #include "cdll_int.h"
+#include "hl2r/entedit.h"
 
 #ifdef PORTAL
 #include "PortalSimulation.h"
@@ -1868,6 +1869,7 @@ int DispatchSpawn( CBaseEntity *pEntity )
 {
 	if ( pEntity )
 	{
+		RunEnteditOnEntity(pEntity);
 		MDLCACHE_CRITICAL_SECTION();
 
 		// keep a smart pointer that will now if the object gets deleted
@@ -1946,7 +1948,6 @@ int DispatchSpawn( CBaseEntity *pEntity )
 
 		gEntList.NotifySpawn( pEntity );
 	}
-
 	return 0;
 }
 

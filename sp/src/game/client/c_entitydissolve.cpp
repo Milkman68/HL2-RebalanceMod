@@ -20,6 +20,8 @@
 #include "c_entitydissolve.h"
 #include "movevars_shared.h"
 #include "clienteffectprecachesystem.h"
+#include "dlight.h"
+#include "iefx.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -102,7 +104,7 @@ void C_EntityDissolve::UpdateOnRemove( void )
 
 	BaseClass::UpdateOnRemove();
 }
-
+extern ConVar hl2r_dynamic_light_level;
 //------------------------------------------------------------------------------
 // Apply the forces to the entity
 //------------------------------------------------------------------------------
@@ -143,6 +145,21 @@ IMotionEvent::simresult_e C_EntityDissolve::Simulate( IPhysicsMotionController *
 		}
 		VectorMA( linear, flDeltaVel, unitVel, linear );
 	}
+
+	extern ConVar hl2r_dynamic_light_level;
+	if ( hl2r_dynamic_light_level.GetInt() != 0 ) // VFX + Entities
+		return SIM_GLOBAL_ACCELERATION;
+
+	dlight_t* dl = effects->CL_AllocDlight(index);
+	dl->origin = GetAbsOrigin();
+	dl->color.r = 180;
+	dl->color.g = 255;
+	dl->color.b = 255;
+	dl->color.exponent = 1;
+	dl->radius = random->RandomFloat(64, 192);
+	dl->decay = dl->radius / 0.1;
+	dl->die = gpGlobals->curtime + 0.1;
+	dl->style = 1;
 
 	return SIM_GLOBAL_ACCELERATION;
 }

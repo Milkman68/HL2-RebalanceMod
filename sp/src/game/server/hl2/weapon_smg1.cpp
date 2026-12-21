@@ -280,7 +280,7 @@ void CWeaponSMG1::FireSecondaryShot( void )
 	pGrenade->SetMoveType( MOVETYPE_FLYGRAVITY, MOVECOLLIDE_FLY_BOUNCE ); 
 	pGrenade->SetThrower( GetOwner() );
 	pGrenade->SetDamage( sk_plr_dmg_smg1_grenade.GetFloat() );
-	pGrenade->SetGravity( UTIL_ScaleForGravity( GetNpcProjectileGravity() ) );
+//	pGrenade->SetGravity( UTIL_ScaleForGravity( GetProjectileGravity() ) );
 
 	SendWeaponAnim( ACT_VM_SECONDARYATTACK );
 

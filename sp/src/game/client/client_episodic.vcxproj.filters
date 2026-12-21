@@ -1883,6 +1883,9 @@
     <ClInclude Include="..\..\game\shared\episodic\npc_advisor_shared.h">
       <Filter>Source Files\HL2 DLL</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\game\shared\hl2r\entedit.h">
+      <Filter>Source Files\HL2R\vgui</Filter>
+    </ClInclude>
     <ClInclude Include="hl2r\hl2r_baseoptions.h">
       <Filter>Source Files\HL2R\vgui</Filter>
     </ClInclude>
@@ -3264,6 +3267,9 @@
     </ClCompile>
     <ClCompile Include="hl2r\hud_weapon_swap.cpp">
       <Filter>Source Files\HL2R</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\game\shared\hl2r\entedit.cpp">
+      <Filter>Source Files\HL2R\vgui</Filter>
     </ClCompile>
     <ClCompile Include="..\..\game\shared\hl2r\hl2r_campaign_manager.cpp">
       <Filter>Source Files\HL2R\vgui</Filter>

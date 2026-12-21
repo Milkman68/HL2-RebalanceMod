@@ -67,7 +67,7 @@ void C_Missile::Simulate( void )
 	dl->color.g = 170;
 	dl->color.b = 120;
 	dl->color.exponent = 1;
-	dl->radius = random->RandomFloat(96, 192);
+	dl->radius = random->RandomFloat(256, 512);
 	dl->decay = dl->radius / 0.1;
 	dl->die = gpGlobals->curtime + 0.1;
 	dl->style = 1;

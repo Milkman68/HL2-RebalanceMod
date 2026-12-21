@@ -299,3 +299,82 @@ char* ReadFileIntoBuffer( const char *pFilePath, int &len )
 	len += size+1;
 	return buf;
 }
+//-----------------------------------------------------------------------------
+// NOTE: this function assumes that the desired number inside this string is all in one streak!
+//-----------------------------------------------------------------------------
+float atof_advanced( const char *pStr, bool leftdominant )
+{
+	int len = V_strlen( pStr );
+
+	int iNumStringStart = 0;
+	int iNumStringEnd = len + 1;
+
+	bool bInNumber = false;
+	bool bHasText = false;
+
+	char *szStr = new char[len];
+	V_strcpy(szStr, pStr);
+
+	while ( len > 0 )
+	{
+		if ( V_isdigit(szStr[len]) )
+		{
+			if ( !bInNumber )
+			{
+				bInNumber = true;
+				iNumStringEnd = len + 1;
+			}
+		}
+		else
+		{
+			if ( bInNumber )
+			{
+				bInNumber = false;
+				bHasText = true;
+
+				iNumStringStart = len + 1;
+
+				// Always prefer numbers to the leftmost side of the string
+				if ( leftdominant )
+					break; 
+			}
+		}
+		len--;
+	}
+
+	if ( bHasText )
+		V_StrSlice(szStr, iNumStringStart, iNumStringEnd, szStr, len);
+
+	float flStrValue = V_atof(szStr);
+	delete [] szStr;
+
+	return flStrValue;
+}
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+bool ParseSplitString( const char *pStr, char *pLeft, char *pRight)
+{
+	int len = V_strlen( pStr );
+	char *szStr = new char[len+1];
+
+	Q_strcpy(szStr, pStr);
+	char *pToken = strtok(szStr, " ");
+
+	// Go to the next token to get the operator
+	Q_strcpy(pLeft, pToken);
+
+	pToken = strtok(NULL, " ");
+	if ( pToken == NULL )
+	{
+		delete [] szStr;
+		Warning("Couldn't parse [%s] into a valid split string!\n", pStr);
+		return false;
+	}
+
+	// Go to the next token to get the right side
+	Q_strcpy(pRight, pToken);
+
+	delete [] szStr;
+	return true;
+}

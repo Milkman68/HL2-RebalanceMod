@@ -1411,6 +1411,9 @@ private:
 	CSimpleSimTimer		m_CheckOnGroundTimer;
 
 public:
+	bool				m_bFailedTacticalPathToEnemy; // Awful name
+
+public:
 	//-----------------------------------------------------
 	//
 	// Eye position, view offset, head direction, eye direction

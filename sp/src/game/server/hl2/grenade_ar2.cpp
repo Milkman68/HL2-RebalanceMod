@@ -188,6 +188,7 @@ void CGrenadeAR2::GrenadeAR2Touch( CBaseEntity *pOther )
 	}
 }
 
+extern ConVar hl2r_new_screenshake_effects;
 void CGrenadeAR2::Detonate(void)
 {
 	if (!m_bIsLive)
@@ -235,6 +236,8 @@ void CGrenadeAR2::Detonate(void)
 	}
 
 	UTIL_ScreenShake( GetAbsOrigin(), 25.0, 150.0, 1.0, 750, SHAKE_START );
+	if ( hl2r_new_screenshake_effects.GetBool() )
+		UTIL_ScreenShake( GetAbsOrigin(), 5.0, 15.0, 0.5, 5000, SHAKE_START );
 
 	RadiusDamage ( CTakeDamageInfo( this, GetThrower(), m_flDamage, DMG_BLAST ), GetAbsOrigin(), m_DmgRadius, CLASS_NONE, NULL );
 

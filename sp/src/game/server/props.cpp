@@ -1710,9 +1710,11 @@ void CBreakableProp::Break( CBaseEntity *pBreaker, const CTakeDamageInfo &info )
 			ExplosionCreate( WorldSpaceCenter(), angles, pAttacker, m_explodeDamage * flScale, m_explodeRadius * flScale,
 				SF_ENVEXPLOSION_NOSPARKS | SF_ENVEXPLOSION_NODLIGHTS | SF_ENVEXPLOSION_NOSMOKE | SF_ENVEXPLOSION_SURFACEONLY,
 				0.0f, this );
-
 			if ( hl2r_new_screenshake_effects.GetBool() )
+			{
 				UTIL_ScreenShake( GetAbsOrigin(), 20, 150.0, 0.5, 750, SHAKE_START );
+				UTIL_ScreenShake( GetAbsOrigin(), 5.0, 15.0, 0.5, 5000, SHAKE_START );
+			}
 		}
 
 		bExploded = true;
@@ -1790,9 +1792,11 @@ void CBreakableProp::Break( CBaseEntity *pBreaker, const CTakeDamageInfo &info )
 		{
 			ExplosionCreate( origin, angles, pAttacker, 1, m_explodeRadius, 
 				SF_ENVEXPLOSION_NOSPARKS | SF_ENVEXPLOSION_NODLIGHTS | SF_ENVEXPLOSION_NOSMOKE, 0.0f, this );		
-
 			if ( hl2r_new_screenshake_effects.GetBool() )
+			{
 				UTIL_ScreenShake( GetAbsOrigin(), 20, 150.0, 0.5, 750, SHAKE_START );
+				UTIL_ScreenShake( GetAbsOrigin(), 5.0, 15.0, 0.5, 5000, SHAKE_START );
+			}
 		}
 
 		// Find and ignite all NPC's within the radius

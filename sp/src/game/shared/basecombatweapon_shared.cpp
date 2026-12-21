@@ -2310,11 +2310,16 @@ Activity CBaseCombatWeapon::GetSecondaryAttackActivity( void )
 // Purpose:
 //-----------------------------------------------------------------------------
 extern ConVar hl2r_new_screenshake_effects;
-
 ConVar	hl2r_debug_new_viewpunch( "hl2r_debug_new_viewpunch_progressive", "0");
-ConVar	hl2r_debug_new_viewpunch_x( "hl2r_debug_new_viewpunch_x", "0");
-ConVar	hl2r_debug_new_viewpunch_y( "hl2r_debug_new_viewpunch_y", "0");
-ConVar	hl2r_debug_new_viewpunch_z( "hl2r_debug_new_viewpunch_z", "0");
+
+#define MAX_PENALTY 100
+enum eShotPenaltyLerpType // IMPORTANT NOTE: These values are meant to be paired with the ones in weapon_parameter.cpp!!!!
+{
+	TYPE_LINEAR = 1,
+	TYPE_SMOOTH,
+	TYPE_ACCEL,
+	TYPE_DECCEL,
+};
 
 float CBaseCombatWeapon::GetViewPunchProgression( void )
 {
@@ -2409,24 +2414,6 @@ void CBaseCombatWeapon::AddPrimaryViewKick( void )
 		float maxmin_y = maxPunchInfo.vec1.z;		float maxmax_y = maxPunchInfo.vec1.w;
 		float maxmin_z = maxPunchInfo.vec2.x;		float maxmax_z = maxPunchInfo.vec2.y;
 		float max_resetscale = maxPunchInfo.vec2.z;
-
-		if ( hl2r_debug_new_viewpunch_x.GetBool() )
-		{
-			DevMsg("MIN_X Angles are: MIN[%f] MAX[%f]\n", minmin_x, minmax_x);
-			DevMsg("MAX_X Angles are: MIN[%f] MAX[%f]\n\n", maxmin_x, maxmax_x);
-		}
-
-		if ( hl2r_debug_new_viewpunch_y.GetBool() )
-		{
-			DevMsg("MIN_Y Angles are: MIN[%f] MAX[%f]\n", minmin_y, minmax_y);
-			DevMsg("MAX_Y Angles are: MIN[%f] MAX[%f]\n\n", maxmin_y, maxmax_y);
-		}
-
-		if ( hl2r_debug_new_viewpunch_z.GetBool() )
-		{
-			DevMsg("MIN_Z Angles are: MIN[%f] MAX[%f]\n", minmin_z, minmax_z);
-			DevMsg("MAX_Z Angles are: MIN[%f] MAX[%f]\n\n", maxmin_z, maxmax_z);
-		}
 
 		vecPunch.x = Lerp(flPerc, random->RandomFloat(minmin_x, minmax_x), random->RandomFloat(maxmin_x, maxmax_x) );
 		vecPunch.y = Lerp(flPerc, random->RandomFloat(minmin_y, minmax_y), random->RandomFloat(maxmin_y, maxmax_y) );
@@ -2812,27 +2799,18 @@ void CBaseCombatWeapon::UpdateAutoFire( void )
 //-----------------------------------------------------------------------------
 // Purpose:
 //-----------------------------------------------------------------------------
-float CBaseCombatWeapon::GetPrimaryAttackTime( void )
+float CBaseCombatWeapon::GetPrimaryFireDelays( void )
 {
-	int iCount = GetPrimaryFireCount();
-
-	float flAttackTime = (GetPrimaryFireRate() * iCount);
-	flAttackTime += GetPrimaryFireIntervalAddAnimTime() ? (SequenceDuration( GetPrimaryAttackActivity() ) * iCount) : 0.0f;
-
-	return flAttackTime;
+	float flAnimTime = GetPrimaryFireIntervalAddAnimTime() ? SequenceDuration(GetPrimaryAttackActivity()) : 0.0f;
+	return flAnimTime;
 }
-
 //-----------------------------------------------------------------------------
 // Purpose:
 //-----------------------------------------------------------------------------
-float CBaseCombatWeapon::GetSecondaryAttackTime( void )
+float CBaseCombatWeapon::GetSecondaryFireDelays( void )
 {
-	int iCount = GetSecondaryFireCount();
-
-	float flAttackTime = (GetSecondaryFireRate() * iCount);
-	flAttackTime += GetSecondaryFireIntervalAddAnimTime() ? (SequenceDuration( GetSecondaryAttackActivity() ) * iCount) : 0.0f;
-
-	return flAttackTime;
+	float flAnimTime = GetSecondaryFireIntervalAddAnimTime() ? SequenceDuration(GetSecondaryAttackActivity()) : 0.0f;
+	return flAnimTime;
 }
 //-----------------------------------------------------------------------------
 // Purpose:
@@ -2924,11 +2902,14 @@ void CBaseCombatWeapon::PrePrimaryAttack( void )
 //-----------------------------------------------------------------------------
 void CBaseCombatWeapon::FirePrimaryAttack( void )
 {
-	m_flNextSecondaryAttack = gpGlobals->curtime + GetPrimaryFireRate();
-	m_flNextPrimaryAttack = gpGlobals->curtime + GetPrimaryFireInterval();
+	float flFireRate = GetPrimaryFireRate();
+	float flDelayTime = GetPrimaryFireDelays();
+
+	m_flNextSecondaryAttack = gpGlobals->curtime + flFireRate + flDelayTime;
+	m_flNextPrimaryAttack = gpGlobals->curtime + GetPrimaryFireInterval() + flDelayTime;
 
 	if ( GetPrimaryFireIntervalSemiAuto() > 0.0f )
-		m_flSoonestPrimaryAttack = gpGlobals->curtime + GetPrimaryFireIntervalSemiAuto();
+		m_flSoonestPrimaryAttack = gpGlobals->curtime + GetPrimaryFireIntervalSemiAuto() + flDelayTime;
 
 	if ( GetPrimarySoundPerAttack() )
 		WeaponSound(GetPrimaryWeaponSound());
@@ -2940,24 +2921,23 @@ void CBaseCombatWeapon::FirePrimaryAttack( void )
 		PostPrimaryAttack();
 		return;
 	}
+	else
+	{
+		float flAttackTime = (flFireRate * GetPrimaryFireCount()) + flDelayTime;
+		m_flNextSecondaryAttack += flAttackTime;
+		m_flNextPrimaryAttack += flAttackTime;
+		m_flSoonestPrimaryAttack += flAttackTime;
 
-	// If the attack has multiple fire events, extend the next time the player can shoot to
-	// encompass the entirety of the attack.
-	float flAttackTime = GetPrimaryAttackTime();
+		// Set this to true as we're going to be doing an attack for a period of time.
+		m_bInAttack = true;
+		m_iFireCount1 = GetPrimaryFireCount();
 
-	m_flNextPrimaryAttack += flAttackTime;
-	m_flNextSecondaryAttack += flAttackTime;
-	m_flSoonestPrimaryAttack += flAttackTime;
+		FirePrimaryShot();
+		SetThink( &CBaseCombatWeapon::FirePrimaryShot );
 
-	// Set this to true as we're going to be doing an attack for a period of time.
-	m_bInAttack = true;
-	m_iFireCount1 = GetPrimaryFireCount();
-
-	FirePrimaryShot();
-	SetThink( &CBaseCombatWeapon::FirePrimaryShot );
-
-	// Pick up the rest of the burst through the think function.
-	SetNextThink( gpGlobals->curtime + GetPrimaryFireRate() );
+		// Pick up the rest of the burst through the think function.
+		SetNextThink( gpGlobals->curtime + flFireRate );
+	}
 }
 //-----------------------------------------------------------------------------
 // Purpose:
@@ -3037,6 +3017,7 @@ void CBaseCombatWeapon::FirePrimaryShot( void )
 	info.m_flDistance = MAX_TRACE_LENGTH;
 	info.m_iAmmoType = m_iPrimaryAmmoType[INDEX_BASE];
 	info.m_iTracerFreq = hl2r_bullet_tracer_freq.GetInt();
+	info.m_bPrimaryAttack = true;
 
 #if !defined( CLIENT_DLL )
 	// Fire the bullets
@@ -3105,11 +3086,14 @@ void CBaseCombatWeapon::PreSecondaryAttack( void )
 //-----------------------------------------------------------------------------
 void CBaseCombatWeapon::FireSecondaryAttack( void )
 {
-	m_flNextPrimaryAttack = gpGlobals->curtime + GetSecondaryFireRate(); 
-	m_flNextSecondaryAttack = gpGlobals->curtime + GetSecondaryFireInterval();
+	float flFireRate = GetSecondaryFireRate();
+	float flDelayTime = GetSecondaryFireDelays();
+
+	m_flNextSecondaryAttack = gpGlobals->curtime + GetSecondaryFireInterval() + flDelayTime;
+	m_flNextPrimaryAttack = gpGlobals->curtime + flFireRate + flDelayTime;
 
 	if ( GetSecondaryFireIntervalSemiAuto() > 0.0f )
-		m_flSoonestSecondaryAttack = gpGlobals->curtime + GetSecondaryFireIntervalSemiAuto();
+		m_flSoonestSecondaryAttack = gpGlobals->curtime + GetSecondaryFireIntervalSemiAuto() + flDelayTime;
 
 	if ( GetSecondarySoundPerAttack() )
 		WeaponSound(GetSecondaryWeaponSound());
@@ -3121,24 +3105,23 @@ void CBaseCombatWeapon::FireSecondaryAttack( void )
 		PostSecondaryAttack();
 		return;
 	}
+	else
+	{
+		float flAttackTime = (flFireRate * GetSecondaryFireCount()) + flDelayTime;
+		m_flNextSecondaryAttack += flAttackTime;
+		m_flNextPrimaryAttack += flAttackTime;
+		m_flSoonestSecondaryAttack += flAttackTime;
 
-	// If the attack has multiple fire events, extend the next time the player can shoot to
-	// encompass the entirety of the attack.
-	float flAttackTime = GetSecondaryAttackTime();
+		// Set this to true as we're going to be doing an attack for a period of time.
+		m_bInAttack = true;
+		m_iFireCount2 = GetSecondaryFireCount();
 
-	m_flNextPrimaryAttack += flAttackTime;
-	m_flNextSecondaryAttack += flAttackTime;
-	m_flSoonestSecondaryAttack += flAttackTime;
+		FireSecondaryShot();
+		SetThink( &CBaseCombatWeapon::FireSecondaryShot );
 
-	// Set this to true as we're going to be doing an attack for a period of time.
-	m_bInAttack = true;
-	m_iFireCount2 = GetSecondaryFireCount();
-
-	FireSecondaryShot();
-	SetThink( &CBaseCombatWeapon::FireSecondaryShot );
-
-	// Pick up the rest of the burst through the think function.
-	SetNextThink( gpGlobals->curtime + GetSecondaryFireRate() );
+		// Pick up the rest of the burst through the think function.
+		SetNextThink( gpGlobals->curtime + flFireRate );
+	}
 }
 //-----------------------------------------------------------------------------
 // Purpose:
@@ -3219,6 +3202,7 @@ void CBaseCombatWeapon::FireSecondaryShot( void )
 	info.m_flDistance = MAX_TRACE_LENGTH;
 	info.m_iAmmoType = m_iPrimaryAmmoType[INDEX_BASE];
 	info.m_iTracerFreq = hl2r_bullet_tracer_freq.GetInt();
+	info.m_bPrimaryAttack = false;
 
 #if !defined( CLIENT_DLL )
 	// Fire the bullets
@@ -3617,6 +3601,14 @@ BEGIN_PREDICTION_DATA( CBaseCombatWeapon )
 	DEFINE_FIELD( m_iPrimaryAmmoCount, FIELD_INTEGER ),
 	DEFINE_FIELD( m_iSecondaryAmmoCount, FIELD_INTEGER ),
 
+	DEFINE_FIELD( m_iFireCount1, FIELD_INTEGER ),
+	DEFINE_FIELD( m_iFireCount2, FIELD_INTEGER ),
+	DEFINE_FIELD( m_bInAttack, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_flSoonestPrimaryAttack, FIELD_TIME ),
+	DEFINE_FIELD( m_flSoonestSecondaryAttack, FIELD_TIME ),
+	DEFINE_FIELD( m_flViewPunchPenalty, FIELD_FLOAT ),
+	DEFINE_FIELD( m_flViewPunchPenaltyDecayTime, FIELD_TIME ),
+
 	//DEFINE_PHYSPTR( m_pConstraint ),
 
 	// DEFINE_FIELD( m_iOldState, FIELD_INTEGER ),
@@ -3662,6 +3654,14 @@ BEGIN_DATADESC( CBaseCombatWeapon )
 
 	DEFINE_FIELD( m_iPrimaryAmmoCount, FIELD_INTEGER ),
 	DEFINE_FIELD( m_iSecondaryAmmoCount, FIELD_INTEGER ),
+
+	DEFINE_FIELD( m_iFireCount1, FIELD_INTEGER ),
+	DEFINE_FIELD( m_iFireCount2, FIELD_INTEGER ),
+	DEFINE_FIELD( m_bInAttack, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_flSoonestPrimaryAttack, FIELD_TIME ),
+	DEFINE_FIELD( m_flSoonestSecondaryAttack, FIELD_TIME ),
+	DEFINE_FIELD( m_flViewPunchPenalty, FIELD_FLOAT ),
+	DEFINE_FIELD( m_flViewPunchPenaltyDecayTime, FIELD_TIME ),
 
 	DEFINE_FIELD( m_nViewModelIndex, FIELD_INTEGER ),
 

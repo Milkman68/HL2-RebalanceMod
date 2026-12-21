@@ -4315,7 +4315,7 @@ void CAI_BaseNPC::GatherAttackConditions( CBaseEntity *pTarget, float flDist )
 				condition = COND_CAN_RANGE_ATTACK1;
 		}
 
-		if ( HasSpawnFlags(SF_NPC_LONG_RANGE) )
+		if ( HasSpawnFlags(SF_NPC_LONG_RANGE) || m_bFailedTacticalPathToEnemy )
 		{
 			if ( condition == COND_TOO_FAR_TO_ATTACK )
 				condition = COND_CAN_RANGE_ATTACK1;
@@ -5715,6 +5715,9 @@ void CAI_BaseNPC::GatherEnemyConditions( CBaseEntity *pEnemy )
 	{
 		tooFar = MAX( m_flDistTooFar, GetActiveWeapon()->m_fMaxRange1 );
 	}
+
+	if ( m_bFailedTacticalPathToEnemy ) // HACK: Very hacky but sometimes npc's get stuck in towers/alcoves and can't shoot.
+		tooFar += 1000.0f;
 
 	if ( flDistToEnemy >= tooFar )
 	{
@@ -10791,6 +10794,7 @@ BEGIN_DATADESC( CAI_BaseNPC )
 	DEFINE_KEYFIELD( m_iszEnemyFilterName,		FIELD_STRING, "enemyfilter" ),
 	DEFINE_FIELD( m_bImportanRagdoll,			FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_bPlayerAvoidState,			FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_bFailedTacticalPathToEnemy,	FIELD_BOOLEAN ),
 
 	// Satisfy classcheck
 	// DEFINE_FIELD( m_ScheduleHistory, CUtlVector < AIScheduleChoice_t > ),

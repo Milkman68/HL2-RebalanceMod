@@ -350,7 +350,7 @@ void CMissile::ShotDown( void )
 	}
 }
 
-
+extern ConVar hl2r_new_screenshake_effects;
 //-----------------------------------------------------------------------------
 // The actual explosion 
 //-----------------------------------------------------------------------------
@@ -362,6 +362,9 @@ void CMissile::DoExplosion( void )
 
 	// Shake the screen
 	UTIL_ScreenShake( GetAbsOrigin(), 25.0, 150.0, 0.5, 750, SHAKE_START );
+
+	if ( hl2r_new_screenshake_effects.GetBool() )
+		UTIL_ScreenShake( GetAbsOrigin(), 5.0, 15.0, 0.5, 5000, SHAKE_START );
 }
 
 

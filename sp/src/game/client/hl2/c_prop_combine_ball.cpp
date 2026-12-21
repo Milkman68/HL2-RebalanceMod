@@ -293,11 +293,11 @@ void ImpactLight( const CEffectData &data )
 	{
 		dlight_t *dl = effects->CL_AllocDlight( entityIndex );
 		dl->origin = data.m_vOrigin;
-		dl->color.r = 207;
+		dl->color.r = 180;
 		dl->color.g = 255;
-		dl->color.b = 255;
+		dl->color.b = 205;
 		dl->color.exponent = 1;
-		dl->radius  = 96;
+		dl->radius  = 256;
 		dl->die = gpGlobals->curtime + 0.2;
 		dl->decay = 512;
 		dl->style = 1;
@@ -313,11 +313,11 @@ void ExplosionLight( const CEffectData &data )
 	{
 		dlight_t *dl = effects->CL_AllocDlight( entityIndex );
 		dl->origin = data.m_vOrigin;
-		dl->color.r = 207;
+		dl->color.r = 180;
 		dl->color.g = 255;
-		dl->color.b = 255;
+		dl->color.b = 205;
 		dl->color.exponent = 2;
-		dl->radius  = 256;
+		dl->radius  = 512;
 		dl->die = gpGlobals->curtime + 0.7;
 		dl->decay = 512;
 		dl->style = 1;

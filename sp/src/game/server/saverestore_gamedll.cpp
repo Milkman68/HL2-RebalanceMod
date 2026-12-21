@@ -160,7 +160,15 @@ bool ExtractKeyvalue( void *pObject, typedescription_t *pFields, int iNumFields,
 			case FIELD_MODELNAME:
 			case FIELD_SOUNDNAME:
 			case FIELD_STRING:
-				Q_strncpy( szValue, ((char *)pObject + fieldOffset), iMaxLen );
+
+				// This one line was completely breaking the entedit system when it tried to access
+				// string based keyvalues. The method you see before you casts a string_t as type char * which is completely incorrect
+				// This sends junk data instead of anything valid and it was driving me crazy until
+				// i hunted this down. 
+				// 
+				// Valve pls fix.
+			//	Q_strncpy( szValue, ((char *)pObject + fieldOffset), iMaxLen );
+				Q_strncpy( szValue, STRING((*(string_t *)((char *)pObject + fieldOffset))), iMaxLen );
 				return true;
 
 			case FIELD_TIME:

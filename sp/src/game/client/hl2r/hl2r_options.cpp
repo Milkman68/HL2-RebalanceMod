@@ -70,10 +70,12 @@ CHL2RMenu::CHL2RMenu() : PropertyDialog(FindGameUIChildPanel("BaseGameUIPanel"),
 	MoveToCenterOfScreen();
 
 	SetTitle("#hl2r_options_title", true);
-
-	ADD_PAGE(CSubGamePanel,		GamePage,		game_Elements,		"#hl2r_options_gameplay",	"resource/ui/hl2r_options_gameplay.res");
-	ADD_PAGE(CSubVisualPanel,	VisualPage,		visual_Elements,	"#hl2r_options_visuals",	"resource/ui/hl2r_options_visuals.res");
-//	ADD_PAGE(CSubPanel,			CutContentPage, NULL,				"Experimental",	"");
+																			// LOCALIZE THESES!!!!
+	ADD_PAGE(CSubGamePanel,		GamePage,				game_Elements,			"Game",			"resource/ui/hl2r_options_game.res");
+	ADD_PAGE(CSubViewPanel,		ViewPage,				view_Elements,			"View",			"resource/ui/hl2r_options_view.res");
+	ADD_PAGE(CSubPanel,			HudPage,				hud_Elements,			"Hud",			"resource/ui/hl2r_options_hud.res");
+	ADD_PAGE(CSubPanel,			FxPage,					fx_Elements,			"FX",			"resource/ui/hl2r_options_fx.res");
+	ADD_PAGE(CSubPanel,			ChallengePage,			challenges_Elements,	"Challenges",	"resource/ui/hl2r_options_fx.res");
 }
 
 void CHL2RMenu::Activate()

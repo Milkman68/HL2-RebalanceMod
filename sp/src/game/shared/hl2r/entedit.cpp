@@ -2,11 +2,32 @@
 #include "hl2r/entedit.h"
 #include "hl2r/hl2r_utils.h"
 #include "filesystem.h"
+#ifndef CLIENT_DLL
+#include "mapentities.h"
+#endif
 
 #define ENTEDIT_MAX_KEY 128
 
-ConVar hl2r_run_entedit( "hl2r_run_entedit", "1", FCVAR_REPLICATED );
-ConVar hl2r_debug_entedit( "hl2r_debug_entedit", "0", FCVAR_REPLICATED );
+// Map entity add system.
+ConVar entadd_enable( "entadd_enable", "1", FCVAR_REPLICATED );
+
+// I would honestly like to make this better, but given how the options system works,
+// (which i don't really think is built for stuff like this) this is a good enough solution for now
+#define MAX_ENTEDIT_CONVARS 10
+ConVar entedit_file_1( "entedit_file_1",	"1", FCVAR_REPLICATED );
+ConVar entedit_file_2( "entedit_file_2",	"0", FCVAR_REPLICATED );
+ConVar entedit_file_3( "entedit_file_3",	"0", FCVAR_REPLICATED );
+ConVar entedit_file_4( "entedit_file_4",	"0", FCVAR_REPLICATED );
+ConVar entedit_file_5( "entedit_file_5",	"0", FCVAR_REPLICATED );
+ConVar entedit_file_6( "entedit_file_6",	"0", FCVAR_REPLICATED );
+ConVar entedit_file_7( "entedit_file_7",	"0", FCVAR_REPLICATED );
+ConVar entedit_file_8( "entedit_file_8",	"0", FCVAR_REPLICATED );
+ConVar entedit_file_9( "entedit_file_9",	"0", FCVAR_REPLICATED );
+ConVar entedit_file_10( "entedit_file_10",	"0", FCVAR_REPLICATED );
+
+
+ConVar entedit_enable( "entedit_enable", "1", FCVAR_REPLICATED );
+ConVar entedit_debug( "entedit_debug", "0", FCVAR_REPLICATED );
 
 enum eConnectorType
 {
@@ -264,7 +285,7 @@ bool ParseKeyHeader(KeyValues *pVarKey, CBaseEntity *pEntity, int *lastheaderfai
 		Error("Warning! Entedit header [%s] has open parenthesis!\n", pVarKey->GetName());
 	}
 	
-	if ( hl2r_debug_entedit.GetBool() )
+	if ( entedit_debug.GetBool() )
 	{
 		DevMsg("Key is: %s\n", pVarKey->GetName());
 		for (int i = iMaxDepth; i >= 0; i-- )
@@ -395,16 +416,70 @@ void Parse(KeyValues *pData, CBaseEntity *pEntity, int iLastHeaderFailed)
 
 	delete lastheaderfailed;
 }
-//-----------------------------------------------------------------------------
-// Purpose:
-//-----------------------------------------------------------------------------
-void RunEnteditOnEntity( CBaseEntity *pEntity ) 
+
+static CUtlVectorFixed< KeyValues *, MAX_ENTEDIT_CONVARS>	m_pEntEditFiles;
+void RefreshEnteditFiles( void ) 
 {
-	KeyValues *m_pEntEditFile = new KeyValues( "entedit.txt" );
-	m_pEntEditFile->LoadFromFile( g_pFullFileSystem, "scripts/entities/entedit.txt", "GAME" );
-	if ( m_pEntEditFile == NULL )
+	KeyValues *m_pEntEditManifest = new KeyValues("EntEditManifest");
+	m_pEntEditManifest->LoadFromFile( g_pFullFileSystem, "entities\\entedit\\entedit_manifest.txt", "GAME" );
+	if ( m_pEntEditManifest == NULL )
 		return;
 
-	Parse(m_pEntEditFile, pEntity, STATE_NONE);
-	m_pEntEditFile->deleteThis();
+	m_pEntEditFiles.RemoveAll();
+	int numfiles = 0;
+
+	for ( KeyValues *pFile = m_pEntEditManifest->GetFirstSubKey(); pFile; pFile = pFile->GetNextKey() )
+	{
+		for ( int i = 1; i < MAX_ENTEDIT_CONVARS; i++ )
+		{
+			ConVarRef var( VarArgs_replicated("entedit_file_%i", i) );
+			if ( pFile->GetInt() == var.GetInt() )
+			{
+				char szFileName[64];
+				V_strcpy(szFileName, pFile->GetName());
+
+				KeyValues *pEntEditFile = new KeyValues(szFileName);
+				pEntEditFile->LoadFromFile( g_pFullFileSystem, VarArgs_replicated("entities\\entedit\\%s", szFileName) );
+				m_pEntEditFiles.AddToTail(pEntEditFile);
+			}
+		}
+
+		if ( numfiles++ > MAX_ENTEDIT_CONVARS )
+		{
+			Warning("Warning! Too many file entries in entedit_manifest.txt!\n");
+			break;
+		}
+	}
+	m_pEntEditManifest->deleteThis();
 }
+
+void RunEnteditOnEntity( CBaseEntity *pEntity ) 
+{
+	for ( int i = 0; i < m_pEntEditFiles.Count(); i++ )
+	{
+		if ( m_pEntEditFiles.Element(i) != NULL )
+			Parse(m_pEntEditFiles.Element(i), pEntity, STATE_NONE);
+	}
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Entadd system! 
+// 
+// I would've put this in its own file but its so small that it can
+// really just be fit here.
+//-----------------------------------------------------------------------------
+#ifndef CLIENT_DLL
+void RunEntAddOnMap( const char* pMapName )
+{
+	if ( !entadd_enable.GetBool() )
+		return;
+
+	// Load any entedit scripts
+	int len = 0;
+	char *enteditScript = ReadFileIntoBuffer( VarArgs_replicated("entities\\mapadd\\%s.txt", pMapName), len );
+
+	if ( enteditScript != NULL )
+		MapEntity_ParseAllEntities( enteditScript );
+	delete [] enteditScript;
+}
+#endif

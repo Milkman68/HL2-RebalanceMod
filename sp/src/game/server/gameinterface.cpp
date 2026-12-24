@@ -91,6 +91,8 @@
 #include "querycache.h"
 
 #include <hl2r\hl2r_campaign_manager.h>
+#include <hl2r\entedit.h>
+#include <hl2r\hl2r_utils.h>
 
 #ifdef TF_DLL
 #include "gc_clientsystem.h"
@@ -667,6 +669,7 @@ bool CServerGameDLL::DLLInit( CreateInterfaceFn appSystemFactory,
 
 	// Load our workshop content.
 	LoadAddons();
+
 //	MountPrioritySearchPaths();
 
 	CCampaignManager *manager = GetCampaignManager();
@@ -942,6 +945,10 @@ float CServerGameDLL::GetTickInterval( void ) const
 // This is called when a new game is started. (restart, map)
 bool CServerGameDLL::GameInit( void )
 {
+	CCampaignManager *manager = GetCampaignManager();
+	if ( manager && IsWorkshopCampaignMounted() )
+		engine->ServerCommand( "campaign_flush_nodegraph" );
+
 	ResetGlobalState();
 	engine->ServerCommand( "exec game.cfg\n" );
 	engine->ServerExecute( );
@@ -1044,6 +1051,8 @@ bool CServerGameDLL::LevelInit( const char *pMapName, char const *pMapEntities, 
 {
 	VPROF("CServerGameDLL::LevelInit");
 
+	RefreshEnteditFiles();
+
 #ifdef USES_ECON_ITEMS
 	GameItemSchema_t *pItemSchema = ItemSystem()->GetItemSchema();
 	if ( pItemSchema )
@@ -1083,6 +1092,9 @@ bool CServerGameDLL::LevelInit( const char *pMapName, char const *pMapEntities, 
 			if ( pOldLevel )
 			{
 				MapEntity_ParseAllEntities( pMapEntities );
+
+				// Load any entedit scripts
+				RunEntAddOnMap(pMapName);
 			}
 			else
 			{
@@ -1128,6 +1140,9 @@ bool CServerGameDLL::LevelInit( const char *pMapName, char const *pMapEntities, 
 		g_MapEntityRefs.Purge();
 		CMapLoadEntityFilter filter;
 		MapEntity_ParseAllEntities( pMapEntities, &filter );
+
+		// Load any entedit scripts
+		RunEntAddOnMap(pMapName);
 
 		g_pServerBenchmark->StartBenchmark();
 

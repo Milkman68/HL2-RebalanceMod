@@ -54,7 +54,6 @@ public:
 	bool Reload( void );
 	void FillClip( void );
 	void FinishReload( void );
-	void CheckHolsterReload( void );
 	void Pump( void );
 //	void WeaponIdle( void );
 	void ItemHolsterFrame( void );
@@ -69,7 +68,6 @@ public:
 	void PostFireSecondaryShot( void );
 	bool SecondaryUsesPrimaryAmmo( void ) { return true; }
 
-	void BurstThink( void );
 	void DryFire( void );
 
 	ADD_PARAMETER_PLAYER_ONLY(NeedsPump, "needspump", bool, GetScriptBool,, true);
@@ -611,7 +609,9 @@ void CWeaponShotgun::ItemPostFrame( void )
 		}
 	}
 
-	if ( (pOwner->m_nButtons & IN_RELOAD) && UsesClipsForAmmo1() && !m_bInReload ) 
+	if ( (pOwner->m_nButtons & IN_RELOAD) && UsesClipsForAmmo1() && !m_bInReload 
+		&& m_flNextPrimaryAttack < gpGlobals->curtime
+		&& m_flNextSecondaryAttack < gpGlobals->curtime)
 	{
 		// reload when reload is pressed, or if no buttons are down and weapon is empty.
 		StartReload();

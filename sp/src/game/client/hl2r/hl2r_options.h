@@ -29,14 +29,14 @@ public:
 // Gameplay panel
 //------------------------------------------------------------------------------
 
-START_ELEMENT_ARRAY( game_Elements, 8 )
+START_ELEMENT_ARRAY( game_Elements, 6 )
 	//				[Name]						[ConVar]						[Parameters list]
-	ADD_CHECKBOX(	"MirrorModeButton",			"r_mirrored",					"0",	"1" )
 	ADD_CHECKBOX(	"Ep2FlashlightButton",		"hl2r_episodic_flashlight",		"0",	"1" )
+	ADD_CHECKBOX(	"EnableMapEdits",			"hl2r_run_entedit",				"0",	"1" )
 
 	// Auto Reload
-	ADD_CHECKBOX(	"EnableAutoReloadButton",	"sk_allow_auto_reload",			"0",	"1" )
-	ADD_TICKSLIDER( "AutoreloadTimeSlider",		"sk_auto_reload_time",			"58",	"20",	"3",	"60")
+//	ADD_CHECKBOX(	"EnableAutoReloadButton",	"sk_allow_auto_reload",			"0",	"1" )
+//	ADD_TICKSLIDER( "AutoreloadTimeSlider",		"sk_auto_reload_time",			"58",	"20",	"3",	"60")
 
 	// Autoaim
 	ADD_CHECKBOX(	"EnableAutoaimButton",		"sk_allow_autoaim",				"0",	"1" )
@@ -61,10 +61,14 @@ public:
 
 	virtual void InitElements( Panel *parent, const char *resource )
 	{
-		m_pAutoaimBoxDivider = new Divider(this, "AutoaimElementsDivider");
-		m_pAutoReloadBoxDivider = new Divider(this, "AutoReloadElementsDivider");
+	//	m_pAutoaimBoxDivider = new Divider(this, "AutoaimElementsDivider");
+	//	m_pAutoReloadBoxDivider = new Divider(this, "AutoReloadElementsDivider");
 
-		m_pAutoreloadTimeLabel = new Label(this, "AutoreloadTimeLabel", "");
+	 
+	//	m_pAutoreloadTimeLabel = new Label(this, "AutoreloadTimeLabel", "");
+
+		m_pAutoreloadSpeedLabel = new Label(this, "AutoreloadSpeedLabel", "");
+		m_pAutoreloadScaleLabel = new Label(this, "AutoreloadScaleLabel", "");
 
 		BaseClass::InitElements(parent, resource);
 	}
@@ -78,45 +82,47 @@ public:
 		GetElementPanel("AutoaimScaleSlider")->SetEnabled(bAutoAimEnabled);
 		GetElementPanel("AutoaimSpeedSlider")->SetEnabled(bAutoAimEnabled);
 		GetElementPanel("AutoaimCrosshairButton")->SetEnabled(bAutoAimEnabled);
+		m_pAutoreloadSpeedLabel->SetEnabled(bAutoAimEnabled);
+		m_pAutoreloadScaleLabel->SetEnabled(bAutoAimEnabled);
 
 		// Auto-reload
-		bool bAutoReloadEnabled = GetElementPtr( CConvarCheckButtonElement, "EnableAutoReloadButton" )->GetButton()->IsSelected();
+	/*	bool bAutoReloadEnabled = GetElementPtr( CConvarCheckButtonElement, "EnableAutoReloadButton" )->GetButton()->IsSelected();
 		GetElementPanel("AutoreloadTimeSlider")->SetEnabled(bAutoReloadEnabled);
 
 		CConvarTickSliderElement *pAutoreloadSlider = GetElementPtr(CConvarTickSliderElement, "AutoreloadTimeSlider" );
-		m_pAutoreloadTimeLabel->SetText( VarArgs("%i", (int)pAutoreloadSlider->GetValueFromSliderPos()) );
+		m_pAutoreloadTimeLabel->SetText( VarArgs("%i", (int)pAutoreloadSlider->GetValueFromSliderPos()) );*/
 	}
 
 private:
-	Divider	*m_pAutoaimBoxDivider;
-	Divider	*m_pAutoReloadBoxDivider;
+//	Divider	*m_pAutoaimBoxDivider;
+//	Divider	*m_pAutoReloadBoxDivider;
 
-	Label	*m_pAutoreloadTimeLabel;
+//	Label	*m_pAutoreloadTimeLabel;
+
+	Label	*m_pAutoreloadSpeedLabel;
+	Label	*m_pAutoreloadScaleLabel;
 };
 
 //------------------------------------------------------------------------------
-// Visual panel
+// View panel
 //------------------------------------------------------------------------------
 
-START_ELEMENT_ARRAY( visual_Elements, 7 )
-	//				[Name]						[ConVar]						[Parameters list]
-	ADD_CHECKBOX(	"WeaponHintsButton",		"hl2r_hudhints",				"0",	"1" )
-	ADD_CHECKBOX(	"QuickInfoButton",			"hud_quickinfo",				"0",	"1" )
-	ADD_CHECKBOX(	"OldCrosshairsButton",		"hl2r_old_crosshair",			"1",	"0" )
-	ADD_TICKSLIDER( "ViewRollSlider",			"hl2r_rollangle",				"11",	"11",	"0",	"10" )
-	ADD_TICKSLIDER( "ViewModelFovSlider",		"Viewmodel_fov",				"37",	"37",	"54",	"90" )
-	ADD_BOXBUTTON(	"DynamicLightBoxButton",	"hl2r_dynamic_light_level",		"#hl2r_default #hl2r_less #hl2r_none", "0 1 2")
-	ADD_CHECKBOX(	"BulletTracerButton",		"hl2r_bullet_tracer_freq",		"2",	"1" )
+START_ELEMENT_ARRAY( view_Elements, 5 )
+	//				[Name]							[ConVar]						[Parameters list]
+	ADD_CHECKBOX(	"MirrorModeButton",				"r_mirrored",					"0",	"1" )
+	ADD_CHECKBOX(	"ScreenShakeButton",			"hl2r_new_screenshake_effects",	"0",	"1" )
+	ADD_CHECKBOX(	"ViewPunchButton",				"hl2r_new_viewpunch_effects",	"0",	"1" )
+	ADD_TICKSLIDER( "ViewRollSlider",				"hl2r_rollangle",				"11",	"11",	"0",	"10" )
+	ADD_TICKSLIDER( "ViewModelFovSlider",			"Viewmodel_fov",				"37",	"37",	"54",	"90" )
 
 END_ELEMENT_ARRAY
 
-
-class CSubVisualPanel : public CSubPanel
+class CSubViewPanel : public CSubPanel
 {
-	DECLARE_CLASS_SIMPLE(CSubVisualPanel, CSubPanel);
+	DECLARE_CLASS_SIMPLE(CSubViewPanel, CSubPanel);
 	
 public:
-	CSubVisualPanel( vgui::PropertyDialog *parent, GenericElement_t *pElementList ) 
+	CSubViewPanel( vgui::PropertyDialog *parent, GenericElement_t *pElementList ) 
 	: CSubPanel(parent, pElementList)
 	{
 	}
@@ -146,6 +152,36 @@ private:
 	Label	*m_pViewRollAngleLabel;
 	Label	*m_pViewmodelFovLabel;
 };
+
+//------------------------------------------------------------------------------
+// Hud panel
+//------------------------------------------------------------------------------
+
+START_ELEMENT_ARRAY( hud_Elements, 3 )
+	//				[Name]						[ConVar]						[Parameters list]
+	ADD_CHECKBOX(	"WeaponHintsButton",		"hl2r_hudhints",				"0",	"1" )
+	ADD_CHECKBOX(	"QuickInfoButton",			"hud_quickinfo",				"0",	"1" )
+	ADD_CHECKBOX(	"OldCrosshairsButton",		"hl2r_old_crosshair",			"1",	"0" )
+
+END_ELEMENT_ARRAY
+
+//------------------------------------------------------------------------------
+// FX panel
+//------------------------------------------------------------------------------
+START_ELEMENT_ARRAY( fx_Elements, 2 )
+	//				[Name]						[ConVar]						[Parameters list]
+	ADD_BOXBUTTON(	"DynamicLightBoxButton",	"hl2r_dynamic_light_level",		"#hl2r_default #hl2r_less #hl2r_none", "0 1 2")
+	ADD_CHECKBOX(	"BulletTracerButton",		"hl2r_bullet_tracer_freq",		"2",	"1" )
+
+END_ELEMENT_ARRAY
+
+//------------------------------------------------------------------------------
+// Challenges panel
+//------------------------------------------------------------------------------
+START_ELEMENT_ARRAY( challenges_Elements, 0 )
+	//				[Name]						[ConVar]						[Parameters list]
+
+END_ELEMENT_ARRAY
 
 //------------------------------------------------------------------------------
 // Experimental panel

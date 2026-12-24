@@ -319,8 +319,12 @@ void WeaponParameterList_t::CopyList(WeaponParameterList_t *newlist)
 	}
 }
 
+ConVar weapon_parameter_debug( "weapon_parameter_debug", "0", FCVAR_REPLICATED );
 void WeaponParameterList_t::Debug(const char *listname)
 {
+	if ( !weapon_parameter_debug.GetBool() )
+		return;
+
 	DevMsg("START OF DEBUGSECTION FOR [%s]\nCount is [%i]\nValues are:\n\n",listname,m_ParameterList->Count());
 	for(int i = 0; i < m_ParameterList->Count(); i++)
 		m_ParameterList->Element(i)->Debug();

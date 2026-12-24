@@ -30,5 +30,5 @@ const char	*GetSteamAppsDir(void);
 char*		ReadFileIntoBuffer( const char *pFilePath, int &len );
 float		atof_advanced( const char *pStr, bool leftdominant = true );
 bool		ParseSplitString( const char *pStr, char *pLeft, char *pRight);
-
+char		*VarArgs_replicated( PRINTF_FORMAT_STRING const char *format, ... );
 #endif

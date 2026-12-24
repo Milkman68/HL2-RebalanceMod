@@ -35,6 +35,7 @@ public:
 	// find the nth keyName in the endata and change its value to specified one
 	// where n == nKeyInstance
 	bool SetValue( const char *keyName, char *NewValue, int nKeyInstance = 0 );
+	bool InsertValue( char *keyname, char *keyvalue );
 	
 	bool GetFirstKey( char *keyName, char *Value );
 	bool GetNextKey( char *keyName, char *Value );

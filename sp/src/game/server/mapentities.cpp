@@ -518,7 +518,7 @@ void SpawnHierarchicalList( int nEntities, HierarchicalSpawn_t *pSpawnList, bool
 //-----------------------------------------------------------------------------
 void MapEntity_PrecacheEntity( const char *pEntData, int &nStringSize )
 {
-	CEntityMapData entData( (char*)pEntData, nStringSize );
+	CEntityMapData entData( (char*)pEntData );
 	char className[MAPKEY_MAXLENGTH];
 	
 	if (!entData.ExtractValue("classname", className))
@@ -550,7 +550,7 @@ void MapEntity_PrecacheEntity( const char *pEntData, int &nStringSize )
 //-----------------------------------------------------------------------------
 const char *MapEntity_ParseEntity(CBaseEntity *&pEntity, const char *pEntData, IMapEntityFilter *pFilter)
 {
-	CEntityMapData entData( (char*)pEntData, 9999999 ); // HACK
+	CEntityMapData entData( (char*)pEntData );
 	char className[MAPKEY_MAXLENGTH];
 	
 	if (!entData.ExtractValue("classname", className))

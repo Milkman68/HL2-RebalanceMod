@@ -45,6 +45,7 @@ extern ConVar sk_plr_dmg_rpg_round;
 extern ConVar sk_npc_dmg_rpg_round;
 ConVar rpg_missle_use_custom_detonators( "rpg_missle_use_custom_detonators", "1" );
 ConVar sk_rpg_missile_speed("sk_rpg_missile_speed", "1500");
+ConVar sk_rpg_missile_npc_speed("sk_rpg_missile_npc_speed", "1500");
 extern ConVar hl2r_new_screenshake_effects;
 
 #define APC_MISSILE_DAMAGE	sk_apc_missile_damage.GetFloat()
@@ -280,7 +281,15 @@ void CMissile::AccelerateThink( void )
 	// SetEffects( EF_LIGHT );
 
 	AngleVectors( GetLocalAngles(), &vecForward );
-	SetAbsVelocity( vecForward * sk_rpg_missile_speed.GetFloat() );
+
+	if ( GetOwnerEntity() && GetOwnerEntity()->Classify() == CLASS_COMBINE )
+	{
+		SetAbsVelocity( vecForward * sk_rpg_missile_npc_speed.GetFloat() );
+	}
+	else
+	{
+		SetAbsVelocity( vecForward * sk_rpg_missile_speed.GetFloat() );
+	}
 
 	SetThink( &CMissile::SeekThink );
 	SetNextThink( gpGlobals->curtime + 0.1f );
@@ -469,7 +478,14 @@ void CMissile::IgniteThink( void )
 	EmitSound( "Missile.Ignite" );
 
 	AngleVectors( GetLocalAngles(), &vecForward );
-	SetAbsVelocity( vecForward * sk_rpg_missile_speed.GetFloat() );
+	if ( GetOwnerEntity() && GetOwnerEntity()->Classify() == CLASS_COMBINE )
+	{
+		SetAbsVelocity( vecForward * sk_rpg_missile_npc_speed.GetFloat() );
+	}
+	else
+	{
+		SetAbsVelocity( vecForward * sk_rpg_missile_speed.GetFloat() );
+	}
 
 	SetThink( &CMissile::SeekThink );
 	SetNextThink( gpGlobals->curtime );
@@ -1634,9 +1650,6 @@ void CWeaponRPG::PrePrimaryAttack( void )
 	if ( pOwner == NULL )
 		return;
 	
-	if( GetOwner() && GetOwner()->Classify() == CLASS_COMBINE )
-		m_flNextPrimaryAttack = gpGlobals->curtime + 2.5f;
-	
 	Vector	vForward, vRight, vUp;
 
 	pOwner->EyeVectors( &vForward, &vRight, &vUp );
@@ -2129,23 +2142,17 @@ int CWeaponRPG::WeaponRangeAttack1Condition( float flDot, float flDist )
 	
 	if( GetOwner() && GetOwner()->Classify() == CLASS_COMBINE )
 	{
-		CAI_BaseNPC *pNPC = GetOwner()->MyNPCPointer();
-		CBaseEntity *pEnemy = pNPC->GetEnemy();
-		
-		flDist = ( pEnemy->GetAbsOrigin() - pNPC->GetAbsOrigin() ).Length();
-		
-		Vector vecMuzzle = pNPC->Weapon_ShootPosition();
-		Vector vecShootDir = pNPC->GetActualShootTrajectory( vecMuzzle );
+		if( flDist < 128 )
+			return COND_TOO_CLOSE_TO_ATTACK;
+
+		CAI_BaseNPC *pOwner = GetOwner()->MyNPCPointer();
+		Vector vecMuzzle = pOwner->Weapon_ShootPosition();
 
 		trace_t tr;
-		UTIL_TraceHull( vecMuzzle, vecMuzzle + vecShootDir * flDist, Vector(-4,-4,-4), Vector(4,4,4), MASK_SHOT|CONTENTS_GRATE, GetOwner(), COLLISION_GROUP_NONE, &tr );
-		
-		if ( ( tr.startpos - tr.endpos ).Length() < 128 )
-			return COND_TOO_CLOSE_TO_ATTACK;
-		
-		UTIL_TraceLine( vecMuzzle, vecMuzzle + Vector(0, 16, 0), MASK_SHOT|CONTENTS_GRATE, GetOwner(), COLLISION_GROUP_NONE, &tr );
-		
-		if( tr.fraction != 1.0 )
+		Vector vecShootDir = pOwner->GetActualShootTrajectory( vecMuzzle );
+		UTIL_TraceHull( vecMuzzle, vecMuzzle + (vecShootDir * flDist), Vector(-4,-4,-4), Vector(4,4,4), MASK_SHOT|CONTENTS_GRATE, GetOwner(), COLLISION_GROUP_NONE, &tr );
+			
+		if( tr.fraction < 0.75 )
 			return COND_WEAPON_SIGHT_OCCLUDED;
 
 		return COND_CAN_RANGE_ATTACK1;

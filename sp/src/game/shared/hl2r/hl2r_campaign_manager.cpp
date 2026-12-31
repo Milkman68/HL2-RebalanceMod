@@ -39,12 +39,11 @@ CCampaignManager::CCampaignManager()
 {
 	Assert( g_pCampaignManager == NULL );
 	g_pCampaignManager = this;
+	m_Campaigns = new CUtlVector<CampaignData_t *>;
 
 	pCampaignScript = new KeyValues( "campaignscript" );
 	if ( pCampaignScript->LoadFromFile( filesystem, CAMPAIGN_SCRIPT_FILE, "MOD" ) )
 	{
-		m_Campaigns = new CUtlVector<CampaignData_t *>;
-
 		// Initilize our internal list: 
 		WriteScriptToList();
 #ifdef CLIENT_DLL

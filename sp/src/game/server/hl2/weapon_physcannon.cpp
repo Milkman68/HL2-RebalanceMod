@@ -41,6 +41,7 @@
 #include "rumble_shared.h"
 #include "gamestats.h"
 #include "npc_combine.h"
+#include "hl2r/hl2r_utils.h"
 // NVNT haptic utils
 #include "haptics/haptic_utils.h"
 
@@ -69,6 +70,9 @@ ConVar physcannon_right_turrets( "physcannon_right_turrets", "0" );
 
 ConVar sk_physcannon_mega_combineball_speed( "sk_physcannon_mega_combineball_speed", "1000" );
 ConVar sk_physcannon_combineball_speed( "sk_physcannon_combineball_speed", "1000" );
+
+extern ConVar hl2r_new_viewpunch_effects;
+extern ConVar hl2r_new_screenshake_effects;
 
 extern ConVar hl2r_fear_style_movement;
 extern ConVar hl2_normspeed;
@@ -1727,6 +1731,9 @@ void CWeaponPhysCannon::DryFire( void )
 	if ( pOwner )
 	{
 		pOwner->RumbleEffect( RUMBLE_PISTOL, 0, RUMBLE_FLAG_RESTART );
+
+		if ( hl2r_new_viewpunch_effects.GetBool() )
+			pOwner->ViewPunch( QAngle(-0.5f, random->RandomFloat(-0.2f,0.2f),0) );
 	}
 }
 
@@ -1741,6 +1748,9 @@ void CWeaponPhysCannon::PrimaryFireEffect( void )
 		return;
 
 	pOwner->ViewPunch( QAngle(-6, random->RandomInt(-2,2) ,0) );
+
+	if (hl2r_new_screenshake_effects.GetBool())
+		UTIL_ScreenShake( pOwner->GetAbsOrigin(), 7.5f, 15.0, 0.5f, 256, SHAKE_START );
 	
 	color32 white = { 245, 245, 255, 32 };
 	UTIL_ScreenFade( pOwner, white, 0.1f, 0.0f, FFADE_IN );
@@ -2701,6 +2711,7 @@ CWeaponPhysCannon::FindObjectResult_t CWeaponPhysCannon::FindObject( void )
 	// If we're too far, simply start to pull the object towards us
 	Vector	pullDir = start - pEntity->WorldSpaceCenter();
 	VectorNormalize( pullDir );
+
 	pullDir *= IsMegaPhysCannon() ? physcannon_mega_pullforce.GetFloat() : physcannon_pullforce.GetFloat();
 	
 	float mass = PhysGetEntityMass( pEntity );
@@ -2711,6 +2722,15 @@ CWeaponPhysCannon::FindObjectResult_t CWeaponPhysCannon::FindObject( void )
 
 	// Nudge it towards us
 	pObj->ApplyForceCenter( pullDir );
+	if (hl2r_new_screenshake_effects.GetBool())
+	{
+		float flPullScale = pullDir.Length() * (1.0f / (IsMegaPhysCannon() ? physcannon_mega_pullforce.GetFloat() : physcannon_pullforce.GetFloat()));
+		flPullScale = SimpleSplineRemapVal(flPullScale, 0.0f, 1.0f, 0.5f, 1.0f);
+
+		float flDistScale = SimpleSplineRemapValClamped( tr.fraction, 0.25f, 1.0f, 1.0, 0.5f );
+		UTIL_ScreenShake( pOwner->GetAbsOrigin(), 0.75f * flPullScale * flDistScale, 150.0, 0.25, 128, SHAKE_START );
+	}
+
 	return OBJECT_NOT_FOUND;
 }
 
@@ -3263,6 +3283,25 @@ void CWeaponPhysCannon::DoEffectIdle( void )
 	}
 
 	float flScaleFactor = SpriteScaleFactor();
+
+	if ( m_EffectState == EFFECT_HOLDING && m_bActive )
+	{
+		float loadWeight = GetLoadPercentage();
+		loadWeight = SimpleSplineRemapValClamped(loadWeight, 0.0f, 1.0f, 0.0f, 3.0f);
+		loadWeight = MIN(loadWeight, 2.0f);
+		if (hl2r_new_screenshake_effects.GetBool())
+		{
+			UTIL_ScreenShake( pOwner->GetAbsOrigin(), 0.2f * loadWeight, 15.0, 0.25, 128, SHAKE_START );
+		}
+
+		if ( hl2r_new_viewpunch_effects.GetBool() )
+		{
+			float impulse = 0.025f;
+			impulse *= loadWeight;
+
+			pOwner->ViewPunch( QAngle(UTIL_RandomSign(impulse), UTIL_RandomSign(impulse), 0.0f) );
+		}
+	}
 
 	// Flicker the end sprites
 	if ( ( m_hEndSprites[0] != NULL ) && ( m_hEndSprites[1] != NULL ) )

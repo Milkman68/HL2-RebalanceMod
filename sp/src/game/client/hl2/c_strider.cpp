@@ -526,7 +526,7 @@ int	C_StriderFX::DrawModel( int )
 
 
 	extern ConVar hl2r_dynamic_light_level;
-	if ( hl2r_dynamic_light_level.GetInt() != 0 ) // VFX + Entities
+	if ( hl2r_dynamic_light_level.GetInt() == 0 ) // VFX + Entities
 	{
 		float flRatio = MIN(MAX(bright1, bright2), width1);
 

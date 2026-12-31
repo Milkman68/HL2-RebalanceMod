@@ -316,6 +316,9 @@ $Project "Server (Episodic)"
 
 				$File	"$SRCDIR\game\shared\hl2r\weapon_parameter.cpp"
 				$File	"$SRCDIR\game\shared\hl2r\weapon_parameter.h"
+
+				$File	"$SRCDIR\game\shared\hl2r\entedit.cpp"
+				$File	"$SRCDIR\game\shared\hl2r\entedit.h"
 			}
 
 			$Folder	"unused"

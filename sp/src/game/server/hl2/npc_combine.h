@@ -83,6 +83,7 @@ public:
 	Class_T			Classify( void );
 	bool			IsElite() { return m_fIsElite; }
 	bool			IsPrisonGuard() { return m_fIsGuard; }
+	bool			IsHeavySoldier() { return m_fIsHeavySoldier; }
 
 	bool			UsesArmor( void ) { return m_flArmor >= 0; }
 	float			GetArmorCharge( void ) { return m_flArmor; }
@@ -349,6 +350,7 @@ public:
 	int				m_iLastAnimEventHandled;
 	bool			m_fIsElite;
 	bool			m_fIsGuard;
+	bool			m_fIsHeavySoldier;
 	bool			m_bCanRun;
 	Vector			m_vecAltFireTarget;
 

@@ -126,9 +126,9 @@ enum SquadSlot_T
 	SQUAD_SLOT_GRENADE2,
 	SQUAD_SLOT_ATTACK_OCCLUDER,
 	SQUAD_SLOT_OVERWATCH,
-//	SQUAD_SLOT_ATTACK3,
-//	SQUAD_SLOT_ATTACK4,
-	SQUAD_SLOT_ATTACK_ELITE
+	SQUAD_SLOT_ATTACK_ELITE,
+	SQUAD_SLOT_RETREAT1,
+	SQUAD_SLOT_RETREAT2
 };
 
 enum TacticalVariant_T
@@ -1924,13 +1924,14 @@ int CNPC_Combine::SelectCombatSchedule()
 		m_nRecentDamage = 0;
 		m_flRecentDamageTime = 0;
 
-		if ( GetEnemy() != NULL && !HasCondition( COND_COMBINE_ON_FIRE ) )
+		if ( GetEnemy() != NULL && !HasCondition( COND_COMBINE_ON_FIRE))
 		{
-			//!!!KELLY - this grunt was hit and is going to run to cover.
-		//	m_Sentences.Speak( "COMBINE_COVER" );
-
-			Remember( bits_MEMORY_RETREAT_TO_COVER );
-			return SCHED_TAKE_COVER_FROM_ENEMY;
+			// Coordinate retreats so that no more than 1 squad member is retreating at a time.
+			if ( OccupyStrategySlot(SQUAD_SLOT_RETREAT1) )
+			{
+				Remember( bits_MEMORY_RETREAT_TO_COVER );
+				return SCHED_TAKE_COVER_FROM_ENEMY;
+			}
 		}
 		else
 		{
@@ -2010,6 +2011,9 @@ int CNPC_Combine::SelectCombatSchedule()
 	//	AnnounceAssault(); 
 	//	return SCHED_COMBINE_ASSAULT;
 		
+		if ( m_flDelayAttacksTime < gpGlobals->curtime && CanOccupyAttackSlot() )
+			return SCHED_ESTABLISH_LINE_OF_FIRE;
+
 		return SCHED_COMBINE_REPOSITION;
 	} 
 
@@ -2393,7 +2397,6 @@ int CNPC_Combine::TranslateSchedule( int scheduleType )
 	switch( scheduleType )
 	{
 	case SCHED_TAKE_COVER_FROM_ENEMY:
-	case SCHED_COMBINE_REPOSITION:
 		{
 			// Have to explicitly check innate range attack condition as may have weapon with range attack 2
 			if ( HasCondition(COND_CAN_RANGE_ATTACK2) && OccupyStrategySlot( SQUAD_SLOT_GRENADE1 ) )
@@ -3831,6 +3834,9 @@ bool CNPC_Combine::CanOccupyAttackSlot( void )
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
+extern ConVar sk_combine_heavy_bodyshot_dmgmulty;
+extern ConVar sk_combine_heavy_headshot_dmgmulty;
+
 void CNPC_Combine::TraceAttack( const CTakeDamageInfo &inputInfo, const Vector &vecDir, trace_t *ptr, CDmgAccumulator *pAccumulator )
 {
 	CTakeDamageInfo info = inputInfo;
@@ -3847,17 +3853,35 @@ void CNPC_Combine::TraceAttack( const CTakeDamageInfo &inputInfo, const Vector &
 		return;
 	}
 
+	if ( IsHeavySoldier() )
+	{
+		if ( ptr->hitgroup != HITGROUP_HEAD )
+		{
+		//	SetBloodColor( DONT_BLEED );
+
+			if ( Q_stricmp(info.GetInflictor()->GetClassname(), "crossbow_bolt") )
+				info.SetDamage(inputInfo.GetDamage() * sk_combine_heavy_bodyshot_dmgmulty.GetFloat());
+
+			g_pEffects->Dust(info.GetDamagePosition(), -vecDir, 1, 200);
+		}
+		else
+		{
+			info.SetDamage(inputInfo.GetDamage() * sk_combine_heavy_headshot_dmgmulty.GetFloat());
+		}
+	}
+
 	CBaseCombatCharacter *npcEnemy = info.GetAttacker()->MyCombatCharacterPointer();
 	if ( npcEnemy )
 	{
-		if ( !GetActiveWeapon() )
+	/*	if ( !GetActiveWeapon() )
 			return BaseClass::TraceAttack( info, vecDir, ptr, pAccumulator ); 
 
 		float flEnemyDist = ( npcEnemy->GetAbsOrigin() - GetAbsOrigin() ).Length();
 		float flWeaponMaxRange = GetActiveWeapon()->m_fMaxRange1;
 
 		if ( flEnemyDist > flWeaponMaxRange && info.GetDamage() < RECENT_DAMAGE_THRESHOLD )
-			return BaseClass::TraceAttack( info, vecDir, ptr, pAccumulator ); 
+			return BaseClass::TraceAttack( info, vecDir, ptr, pAccumulator ); */
+
 
 		// Keep track of recent damage by my attacker. If it seems like we're
 		// being killed, consider running off and hiding.
@@ -4159,6 +4183,8 @@ DECLARE_ANIMEVENT( COMBINE_AE_ALTFIRE )
 
 DECLARE_SQUADSLOT( SQUAD_SLOT_GRENADE1 )
 DECLARE_SQUADSLOT( SQUAD_SLOT_GRENADE2 )
+DECLARE_SQUADSLOT( SQUAD_SLOT_RETREAT1 )
+DECLARE_SQUADSLOT( SQUAD_SLOT_RETREAT2 )
 
 DECLARE_CONDITION( COND_COMBINE_NO_FIRE )
 DECLARE_CONDITION( COND_COMBINE_DEAD_FRIEND )
@@ -4363,7 +4389,7 @@ DEFINE_SCHEDULE
  SCHED_COMBINE_HIDE_AND_RELOAD,
 
  "	Tasks"
- "		TASK_SET_FAIL_SCHEDULE		SCHEDULE:SCHED_COMBINE_TAKECOVER_FAILED"
+ "		TASK_SET_FAIL_SCHEDULE		SCHEDULE:SCHED_RELOAD"
  "		TASK_FIND_COVER_FROM_ENEMY_IN_WEAPON_RANGE	0"
  "		TASK_RUN_PATH				0"
  "		TASK_WAIT_FOR_MOVEMENT		0"
@@ -4658,8 +4684,8 @@ DEFINE_SCHEDULE
  //"		TASK_COMBINE_SIGNAL_RPG			0"
  "		TASK_ANNOUNCE_ATTACK			1"	// 1 = primary attack
  "		TASK_RANGE_ATTACK1				0"
- "		TASK_COMBINE_RPG_AUGER			0"
- "		TASK_WAIT_FACE_ENEMY			1.0"
+ //"		TASK_COMBINE_RPG_AUGER			0"	// Tracking is lame.
+ "		TASK_WAIT_FACE_ENEMY			1.5"
  ""
  "	Interrupts"
  )

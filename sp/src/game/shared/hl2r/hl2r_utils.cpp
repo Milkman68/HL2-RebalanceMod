@@ -392,3 +392,10 @@ char *VarArgs_replicated( PRINTF_FORMAT_STRING const char *format, ... )
 
 	return string;	
 }
+//-----------------------------------------------------------------------------
+// Purpose: I swear this probably exists somwhere but i cant find it.
+//-----------------------------------------------------------------------------
+float UTIL_RandomSign( float val )
+{
+	return random->RandomInt(0,1) == 1 ? val : -val;	
+}

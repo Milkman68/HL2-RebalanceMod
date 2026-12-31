@@ -36,6 +36,8 @@ ConVar sk_combine_guard_kick( "sk_combine_guard_kick", "0");
 
 ConVar sk_combine_heavy_health( "sk_combine_heavy_health", "0");
 ConVar sk_combine_heavy_kick( "sk_combine_heavy_kick", "0");
+ConVar sk_combine_heavy_bodyshot_dmgmulty( "sk_combine_heavy_bodyshot_dmgmulty", "0");
+ConVar sk_combine_heavy_headshot_dmgmulty( "sk_combine_heavy_headshot_dmgmulty", "0");
 
 // Whether or not the combine guard should spawn health on death
 ConVar combine_guard_spawn_health( "combine_guard_spawn_health", "1" );
@@ -75,10 +77,11 @@ void CNPC_CombineS::Spawn( void )
 {
 	m_iTier = 1;
 
+	// Now handled by the Entedit system. (i still dont know how to capitalize it's name)
 /* 	if( FStrEq(STRING(gpGlobals->mapname), "d3_breen_01") )
 	{
 		SetModelName( MAKE_STRING( "models/combine_super_soldier.mdl" ) );
-	} */
+	} 
 	
 	const char *pModelName = STRING( GetModelName() );
 	bAlreadyElite = false;
@@ -92,7 +95,7 @@ void CNPC_CombineS::Spawn( void )
 	else
 	{
 		bAlreadyElite = true;
-	}
+	}*/
 
 	Precache();
 	SetModel( STRING( GetModelName() ) );
@@ -111,6 +114,12 @@ void CNPC_CombineS::Spawn( void )
 		if ( sk_combine_guard_shield.GetInt() > 0 )
 			SetArmorCharge(sk_combine_guard_shield.GetInt());
 	}
+	else if ( IsHeavySoldier() )
+	{
+		SetHealth( sk_combine_heavy_health.GetFloat() );
+		SetMaxHealth( sk_combine_heavy_health.GetFloat() );
+		SetKickDamage( sk_combine_heavy_kick.GetFloat() );
+	}
 	else
 	{
 		SetHealth( sk_combine_s_health.GetFloat() );
@@ -121,13 +130,6 @@ void CNPC_CombineS::Spawn( void )
 
 		if ( FStrEq(STRING(m_spawnEquipment), "weapon_shotgun") || FStrEq(STRING(m_spawnEquipment), "weapon_357") )
 			m_nSkin = COMBINE_SKIN_SHOTGUNNER;
-		/*
-		if ( FStrEq(STRING(m_spawnEquipment), "weapon_rpg") || FStrEq(STRING(m_spawnEquipment), "weapon_hmg") )
-		{
-			SetHealth( sk_combine_heavy_health.GetFloat() );
-			SetMaxHealth( sk_combine_heavy_health.GetFloat() );
-			SetKickDamage( sk_combine_heavy_kick.GetFloat() );
-		}*/
 	}
 
 	CapabilitiesAdd( bits_CAP_ANIMATEDFACE );
@@ -170,12 +172,16 @@ void CNPC_CombineS::Precache()
 	{
 		m_fIsGuard = false;
 	}
-	/*
-	if ( FStrEq(STRING(m_spawnEquipment), "weapon_rpg") || FStrEq(STRING(m_spawnEquipment), "weapon_hmg") )
+	
+	if ( !Q_stricmp( pModelName, "models/combine_heavy_soldier.mdl" ) )
 	{
-		SetModelName( MAKE_STRING( "models/combine_heavy_soldier.mdl" ) );
+		m_fIsHeavySoldier = true;
 	}
-	*/
+	else
+	{
+		m_fIsHeavySoldier = false;
+	}
+	
 	if( !GetModelName() )
 	{
 		SetModelName( MAKE_STRING( "models/combine_soldier.mdl" ) );

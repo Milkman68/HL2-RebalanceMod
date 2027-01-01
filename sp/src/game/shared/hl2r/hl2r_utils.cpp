@@ -399,3 +399,10 @@ float UTIL_RandomSign( float val )
 {
 	return random->RandomInt(0,1) == 1 ? val : -val;	
 }
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void OpenDirectoryInFileExplorer( const char *pDirectory )
+{
+	ShellExecute( NULL, NULL, pDirectory, NULL, NULL, SW_SHOWNORMAL );
+}

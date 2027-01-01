@@ -32,7 +32,7 @@ public:
 START_ELEMENT_ARRAY( game_Elements, 6 )
 	//				[Name]						[ConVar]						[Parameters list]
 	ADD_CHECKBOX(	"Ep2FlashlightButton",		"hl2r_episodic_flashlight",		"0",	"1" )
-	ADD_CHECKBOX(	"EnableMapEdits",			"hl2r_run_entedit",				"0",	"1" )
+	ADD_CHECKBOX(	"EnableMapEdits",			"entedit_enable",				"0",	"1" )
 
 	// Auto Reload
 //	ADD_CHECKBOX(	"EnableAutoReloadButton",	"sk_allow_auto_reload",			"0",	"1" )
@@ -107,11 +107,9 @@ private:
 // View panel
 //------------------------------------------------------------------------------
 
-START_ELEMENT_ARRAY( view_Elements, 5 )
+START_ELEMENT_ARRAY( view_Elements, 3 )
 	//				[Name]							[ConVar]						[Parameters list]
 	ADD_CHECKBOX(	"MirrorModeButton",				"r_mirrored",					"0",	"1" )
-	ADD_CHECKBOX(	"ScreenShakeButton",			"hl2r_new_screenshake_effects",	"0",	"1" )
-	ADD_CHECKBOX(	"ViewPunchButton",				"hl2r_new_viewpunch_effects",	"0",	"1" )
 	ADD_TICKSLIDER( "ViewRollSlider",				"hl2r_rollangle",				"11",	"11",	"0",	"10" )
 	ADD_TICKSLIDER( "ViewModelFovSlider",			"Viewmodel_fov",				"37",	"37",	"54",	"90" )
 
@@ -168,19 +166,20 @@ END_ELEMENT_ARRAY
 //------------------------------------------------------------------------------
 // FX panel
 //------------------------------------------------------------------------------
-START_ELEMENT_ARRAY( fx_Elements, 2 )
+START_ELEMENT_ARRAY( fx_Elements, 4 )
 	//				[Name]						[ConVar]						[Parameters list]
 	ADD_BOXBUTTON(	"DynamicLightBoxButton",	"hl2r_dynamic_light_level",		"#hl2r_default #hl2r_less #hl2r_none", "0 1 2")
 	ADD_CHECKBOX(	"BulletTracerButton",		"hl2r_bullet_tracer_freq",		"2",	"1" )
+	ADD_CHECKBOX(	"ScreenShakeButton",		"hl2r_new_screenshake_effects",	"0",	"1" )
+	ADD_CHECKBOX(	"ViewPunchButton",			"hl2r_new_viewpunch_effects",	"0",	"1" )
 
 END_ELEMENT_ARRAY
 
-//------------------------------------------------------------------------------
-// Challenges panel
-//------------------------------------------------------------------------------
-START_ELEMENT_ARRAY( challenges_Elements, 0 )
-	//				[Name]						[ConVar]						[Parameters list]
 
+//------------------------------------------------------------------------------
+// Extras panel
+//------------------------------------------------------------------------------
+START_ELEMENT_ARRAY( extras_Elements, 0 )
 END_ELEMENT_ARRAY
 
 //------------------------------------------------------------------------------

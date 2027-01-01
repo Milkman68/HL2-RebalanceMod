@@ -71,11 +71,11 @@ CHL2RMenu::CHL2RMenu() : PropertyDialog(FindGameUIChildPanel("BaseGameUIPanel"),
 
 	SetTitle("#hl2r_options_title", true);
 																			// LOCALIZE THESES!!!!
-	ADD_PAGE(CSubGamePanel,		GamePage,				game_Elements,			"Game",			"resource/ui/hl2r_options_game.res");
-	ADD_PAGE(CSubViewPanel,		ViewPage,				view_Elements,			"View",			"resource/ui/hl2r_options_view.res");
-	ADD_PAGE(CSubPanel,			HudPage,				hud_Elements,			"Hud",			"resource/ui/hl2r_options_hud.res");
-	ADD_PAGE(CSubPanel,			FxPage,					fx_Elements,			"FX",			"resource/ui/hl2r_options_fx.res");
-	ADD_PAGE(CSubPanel,			ChallengePage,			challenges_Elements,	"Challenges",	"resource/ui/hl2r_options_fx.res");
+	ADD_PAGE(CSubGamePanel,	GamePage,	game_Elements,		"#hl2r_options_game",	"resource/ui/hl2r_options_game.res");
+	ADD_PAGE(CSubViewPanel,	ViewPage,	view_Elements,		"#hl2r_options_view",	"resource/ui/hl2r_options_view.res");
+	ADD_PAGE(CSubPanel,		HudPage,	hud_Elements,		"#hl2r_options_hud",	"resource/ui/hl2r_options_hud.res");
+	ADD_PAGE(CSubPanel,		FxPage,		fx_Elements,		"#hl2r_options_fx",		"resource/ui/hl2r_options_fx.res");
+//	ADD_PAGE(CSubPanel,		ExtraPage,	extras_Elements,	"#hl2r_options_extras",	"resource/ui/hl2r_options_extras.res");
 }
 
 void CHL2RMenu::Activate()

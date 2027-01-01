@@ -7,25 +7,12 @@
 #endif
 
 #define ENTEDIT_MAX_KEY 128
+#define MAX_ENTEDIT_FILES 20
 
 // Map entity add system.
 ConVar entadd_enable( "entadd_enable", "1", FCVAR_REPLICATED );
 
-// I would honestly like to make this better, but given how the options system works,
-// (which i don't really think is built for stuff like this) this is a good enough solution for now
-#define MAX_ENTEDIT_CONVARS 10
-ConVar entedit_file_1( "entedit_file_1",	"1", FCVAR_REPLICATED );
-ConVar entedit_file_2( "entedit_file_2",	"0", FCVAR_REPLICATED );
-ConVar entedit_file_3( "entedit_file_3",	"0", FCVAR_REPLICATED );
-ConVar entedit_file_4( "entedit_file_4",	"0", FCVAR_REPLICATED );
-ConVar entedit_file_5( "entedit_file_5",	"0", FCVAR_REPLICATED );
-ConVar entedit_file_6( "entedit_file_6",	"0", FCVAR_REPLICATED );
-ConVar entedit_file_7( "entedit_file_7",	"0", FCVAR_REPLICATED );
-ConVar entedit_file_8( "entedit_file_8",	"0", FCVAR_REPLICATED );
-ConVar entedit_file_9( "entedit_file_9",	"0", FCVAR_REPLICATED );
-ConVar entedit_file_10( "entedit_file_10",	"0", FCVAR_REPLICATED );
-
-
+// Entity edit system
 ConVar entedit_enable( "entedit_enable", "1", FCVAR_REPLICATED );
 ConVar entedit_debug( "entedit_debug", "0", FCVAR_REPLICATED );
 
@@ -171,6 +158,9 @@ bool GetKeyConditional(char *pszToken)
 	if (!Q_stricmp(pszToken, "key_get"))
 		return true;
 
+	if (!Q_stricmp(pszToken, "convar"))
+		return true;
+
 	if (V_stristr(pszToken, "rnd_chance"))
 		return true;
 
@@ -197,9 +187,6 @@ bool EvaluateKeyConditional(char *pszToken, CBaseEntity *pEntity)
 		char szLeft[256]; char szOperator[4]; char szRight[256];
 		ParseConditional(pszToken, szLeft, szOperator, szRight);
 
-		if (!Q_stricmp(szLeft, "name") )
-			return EvaluateConditional(pEntity->GetDebugName(), szOperator, szRight);
-
 		char szActualKeyValue[ENTEDIT_MAX_KEY];
 		if (pEntity->GetKeyValue(szLeft, szActualKeyValue, ENTEDIT_MAX_KEY))
 		{
@@ -212,6 +199,18 @@ bool EvaluateKeyConditional(char *pszToken, CBaseEntity *pEntity)
 		pszToken = strtok(NULL, " ");
 		if (random->RandomInt(0, 100) <= atof(pszToken))
 			return true;
+	}
+
+	// This is definitely one of those cases where you were overthinking something 
+	// and the solution was actually really, really simple. I was thinking i needed to setup
+	// a bunch of convars linked to different entedit files when i could've just like, done this.
+	if (V_stristr(pszToken, "convar"))
+	{
+		char szLeft[256]; char szOperator[4]; char szRight[256];
+		ParseConditional(pszToken, szLeft, szOperator, szRight);
+
+		ConVarRef var(szLeft);
+		return EvaluateConditional(var.GetString(), szOperator, szRight);
 	}
 
 	return false;
@@ -417,7 +416,7 @@ void Parse(KeyValues *pData, CBaseEntity *pEntity, int iLastHeaderFailed)
 	delete lastheaderfailed;
 }
 
-static CUtlVectorFixed< KeyValues *, MAX_ENTEDIT_CONVARS>	m_pEntEditFiles;
+static CUtlVectorFixed< KeyValues *, MAX_ENTEDIT_FILES>	m_pEntEditFiles;
 void RefreshEnteditFiles( void ) 
 {
 	KeyValues *m_pEntEditManifest = new KeyValues("EntEditManifest");
@@ -430,24 +429,20 @@ void RefreshEnteditFiles( void )
 
 	for ( KeyValues *pFile = m_pEntEditManifest->GetFirstSubKey(); pFile; pFile = pFile->GetNextKey() )
 	{
-		for ( int i = 1; i < MAX_ENTEDIT_CONVARS; i++ )
+		KeyValues *pEntEditFile = new KeyValues(pFile->GetString());
+		if ( pEntEditFile->LoadFromFile( g_pFullFileSystem, VarArgs_replicated("entities\\entedit\\%s", pFile->GetString()) ) )
 		{
-			ConVarRef var( VarArgs_replicated("entedit_file_%i", i) );
-			if ( pFile->GetInt() == var.GetInt() )
+			m_pEntEditFiles.AddToTail(pEntEditFile);
+			if ( numfiles++ > MAX_ENTEDIT_FILES )
 			{
-				char szFileName[64];
-				V_strcpy(szFileName, pFile->GetName());
-
-				KeyValues *pEntEditFile = new KeyValues(szFileName);
-				pEntEditFile->LoadFromFile( g_pFullFileSystem, VarArgs_replicated("entities\\entedit\\%s", szFileName) );
-				m_pEntEditFiles.AddToTail(pEntEditFile);
+				Warning("Warning! Too many file entries in entedit_manifest.txt!\n");
+				break;
 			}
 		}
-
-		if ( numfiles++ > MAX_ENTEDIT_CONVARS )
+		else
 		{
-			Warning("Warning! Too many file entries in entedit_manifest.txt!\n");
-			break;
+			pEntEditFile->deleteThis();
+			Warning("Warning! Could not load entedit file [%s]!\n", pFile->GetString());
 		}
 	}
 	m_pEntEditManifest->deleteThis();

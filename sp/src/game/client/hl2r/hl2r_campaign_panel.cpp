@@ -14,6 +14,7 @@ using namespace vgui;
 #include <hl2r\hl2r_campaign_manager.h>
 #include <hl2r\vgui_controls\SelectableColumnHeader.h>
 #include <hl2r\vgui_controls\DisclaimerBox.h>
+#include <hl2r\vgui_controls\FileOpenBox.h>
 
 // TODO:
 
@@ -540,12 +541,13 @@ void CHL2RCampaignPanel::OnScreenSizeChanged(int iOldWide, int iOldTall)
 //------------------------------------------------------------------------------
 // Purpose:
 //------------------------------------------------------------------------------
-ConVar hl2r_campaign_launcher_show_disclaimer( "hl2r_campaign_launcher_show_disclaimer", "0", FCVAR_ARCHIVE );
+//ConVar hl2r_campaign_launcher_show_disclaimer( "hl2r_campaign_launcher_show_disclaimer", "0", FCVAR_ARCHIVE );
 
 CHL2RCampaignPanel* CampaignPanel = NULL;
 CON_COMMAND(OpenHL2RCampaignDialog, "Opens the campaign manager ui")
 {
-	if ( !isCampaignPanelActive && hl2r_campaign_launcher_show_disclaimer.GetBool() )
+	// Hllib is not included in Hl2r's default setup
+/*	if ( !isCampaignPanelActive && hl2r_campaign_launcher_show_disclaimer.GetBool() )
 	{
 		DisclaimerBox *box = new DisclaimerBox("#hl2r_notice_title", "#hl2r_campaign_list_disclaimer", FindGameUIChildPanel("BaseGameUIPanel"));
 		box->SetDismissConvar("hl2r_campaign_launcher_show_disclaimer");
@@ -556,8 +558,25 @@ CON_COMMAND(OpenHL2RCampaignDialog, "Opens the campaign manager ui")
 		box->DoModal();
 
 		return;
+	}*/
+
+	CCampaignManager *manager = GetCampaignManager();
+	Assert(manager);
+	if ( manager )
+	{
+		if ( !manager->HLExtractInstalled() )
+		{
+			FileOpenBox *box = new FileOpenBox("#hl2r_notice_title", "#hl2r_installhllib_disclaimer", FindGameUIChildPanel("BaseGameUIPanel"));
+			box->DoModal();
+			box->SetCancelButtonText("#hl2r_installhllib_openinexplorer");
+			box->SetCancelButtonOpensExplorer(true);
+
+			char szHLExtractPath[MAX_PATH];
+			V_sprintf_safe( szHLExtractPath, "%s\\%s", engine->GetGameDirectory(), CONTENT_PARENT_FOLDER );
+			box->SetTargetExplorerDirectory(szHLExtractPath);
+			return;
+		}
 	}
-		
 	engine->ClientCmd_Unrestricted("OpenHL2RCampaignDialogConfirmed");
 }
 

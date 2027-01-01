@@ -3988,7 +3988,7 @@ Vector CNPC_Combine::GetActualShootPosition( const Vector &shootOrigin )
 	{
 		Vector vecTarget = GetEnemy()->GetAbsOrigin() + ( GetEnemy()->GetViewOffset() * 0.5 );
 		
-		pRPG->SetNPCLaserPosition( vecTarget );
+	//	pRPG->SetNPCLaserPosition( vecTarget );
 		return vecTarget;
 	}
 	

@@ -538,8 +538,8 @@ int	C_StriderFX::DrawModel( int )
 		dl->color.r = 20;
 		dl->color.g = 70;
 		dl->color.b = 255;
-		dl->color.exponent = 3;
-		dl->radius = 640 * flRatio;
+		dl->color.exponent = 4;
+		dl->radius = 780 * flRatio;
 		dl->decay = dl->radius / 0.1;
 		dl->die = gpGlobals->curtime + 0.1;
 	//	debugoverlay->AddBoxOverlay(VecLightPos, Vector(-5,-5,-5) * lightradius * 0.00390625f, Vector(5,5,5) * lightradius * 0.00390625f, vec3_angle, 255, 0, 0, 255, 0.05f);

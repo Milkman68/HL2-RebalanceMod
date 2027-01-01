@@ -85,7 +85,8 @@ public:
 	bool			IsPrisonGuard() { return m_fIsGuard; }
 	bool			IsHeavySoldier() { return m_fIsHeavySoldier; }
 
-	bool			UsesArmor( void ) { return m_flArmor >= 0; }
+	bool			UsesArmor( void ) { return m_bUsesArmor; }
+	void			SetUsesArmor( bool bSet ) { m_bUsesArmor = bSet; }
 	float			GetArmorCharge( void ) { return m_flArmor; }
 	void			SetArmorCharge( float flcharge ) { m_flArmor = flcharge; }
 	bool			ArmorBroken( void ) { return m_flArmor == 0; }

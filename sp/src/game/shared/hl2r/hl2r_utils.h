@@ -23,6 +23,7 @@ bool	MoveFilesInDirectory( const char *pDir,
 						CUtlVector<const char *> *pIgnoreList = NULL, 
 						bool bOverrideMode = OVERRIDE_TARGET_DIR );
 
+void	OpenDirectoryInFileExplorer( const char *pDirectory );
 
 
 const char	*GetSteamAppsDir(void);
